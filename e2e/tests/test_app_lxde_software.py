@@ -160,11 +160,21 @@ def icon_source(root):
     return None
 
 
+def details_shown(app):
+    """詳細ページが表示されている (インストール / 削除ボタンがある)。"""
+    return any(e2e.find_all(app, role="push button", name=n, showing=True) for n in ("インストール", "削除"))
+
+
 def open_details_by_search(app, text, app_name):
     e2e.click(tab(app, "探す"))
     e2e.set_text(e2e.find(app, role="text", name="検索"), text)
-    row = e2e.find(app, role="list item", name=app_name, showing=True, timeout=15)
-    e2e.click(row)
+    e2e.find(app, role="label", name_re=f"「{text}」の検索結果", showing=True, timeout=15)
+    for _ in range(3):
+        row = e2e.find(app, role="list item", name=app_name, showing=True, timeout=15)
+        e2e.click(row)
+        if e2e.wait_until(lambda: details_shown(app), 5):
+            break
+    assert details_shown(app), f"{app_name} の詳細が開かない\n" + e2e.dump(app)
     e2e.find(app, role="label", name=app_name, showing=True, timeout=10)
 
 
@@ -217,7 +227,8 @@ def test_details(app):
     e2e.click(row)
     e2e.find(app, role="label", name=TEST_APP, showing=True)
     button(app, "インストール")
-    pkg = e2e.find(app, role="label", name="パッケージ", showing=True)
+    # スクリーンショットの帯で詳細が長くなり、画面外 (showing でない) になりうる
+    pkg = e2e.find(app, role="label", name="パッケージ")
     assert e2e.get_text(pkg) == TEST_PKG
     assert icon_source(app) in ("cached", "local", "stock", "theme"), "詳細のアイコンが汎用のまま"
     e2e.screenshot("ls-details")
