@@ -1,0 +1,19 @@
+services:
+  lxde-dev:
+    build:
+      context: .
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
+    image: lxde-dev
+    container_name: lxde-dev
+    hostname: lxde-dev
+    init: true              # ゾンビプロセス回収
+    shm_size: 1g
+    cap_add: [SYS_PTRACE]   # gdb / strace
+    ports:
+      # noVNC。認証なしのため同じネットワークの誰でも操作できる (ユーザー判断で全アドレス公開)
+      # localhost のみに戻す場合: NOVNC_BIND=127.0.0.1 ./e2e/dev.sh up
+      - "${NOVNC_BIND:-0.0.0.0}:6080:6080"
+    volumes:
+      - ..:/work            # プロジェクトルート

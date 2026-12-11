@@ -1,0 +1,19 @@
+# 外部プロジェクトのソースコード（各自 git clone で取得）
+/src/
+
+# ビルド成果物
+/build/
+/builddir/
+
+# Python
+__pycache__/
+*.pyc
+
+# エディタ
+*~
+*.swp
+.vscode/
+.idea/
+
+# Claude Code ローカル設定
+.claude/settings.local.json

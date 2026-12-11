@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Software
+Name[ja]=ソフトウェア
+Comment=Find, install and update applications
+Comment[ja]=アプリの検索・インストール・更新
+Exec=lxde-software
+Icon=system-software-install
+Terminal=false
+Categories=GTK;System;PackageManager;
+Keywords=install;update;package;app;store;

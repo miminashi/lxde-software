@@ -1,0 +1,7 @@
+// E2E 環境専用: dev ユーザーに PackageKit 操作を無認証で許可する
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.packagekit.") === 0 &&
+        subject.user === "dev") {
+        return polkit.Result.YES;
+    }
+});

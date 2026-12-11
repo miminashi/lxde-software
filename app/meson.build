@@ -1,0 +1,10 @@
+executable('lxde-software',
+  'main.c',
+  'ls-catalog.c',
+  'ls-backend.c',
+  'ls-app-row.c',
+  'ls-details.c',
+  'ls-screenshots.c',
+  'ls-window.c',
+  dependencies : [gtk, appstream, packagekit, libsoup],
+  install : true)
