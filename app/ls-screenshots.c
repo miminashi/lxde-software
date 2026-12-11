@@ -9,6 +9,9 @@
 
 #include <libsoup/soup.h>
 
+#include "ls-media-catalog.h"
+#include "ls-net.h"
+
 #define THUMB_WIDTH   400
 #define THUMB_HEIGHT  225
 #define VIEW_WIDTH   1000
@@ -19,6 +22,9 @@ struct _LsScreenshots {
 
   GtkWidget    *strip;
   GCancellable *cancellable;
+  AsComponent  *cpt;
+  guint         n_thumbs;    /* 帯に並べたサムネイルの数 */
+  guint         n_failed;    /* そのうち取得に失敗した数 */
 };
 
 G_DEFINE_TYPE (LsScreenshots, ls_screenshots, GTK_TYPE_BOX)
@@ -26,18 +32,6 @@ G_DEFINE_TYPE (LsScreenshots, ls_screenshots, GTK_TYPE_BOX)
 /* ------------------------------------------------------------------------ */
 /* ダウンロードとキャッシュ                                                 */
 /* ------------------------------------------------------------------------ */
-
-static SoupSession *
-get_session (void)
-{
-  static SoupSession *session = NULL;
-
-  if (session == NULL)
-    session = soup_session_new_with_options ("user-agent", "lxde-software/" "0.1",
-                                             "timeout", 30,
-                                             NULL);
-  return session;
-}
 
 /* この実行中に取得に失敗した URL (再試行しない) */
 static GHashTable *
@@ -152,7 +146,7 @@ fetch_bytes_async (const gchar         *url,
     return;
   }
   g_task_set_task_data (task, msg, g_object_unref);
-  soup_session_send_and_read_async (get_session (), msg, G_PRIORITY_LOW, cancellable,
+  soup_session_send_and_read_async (ls_net_get_session (), msg, G_PRIORITY_LOW, cancellable,
                                     send_and_read_cb, task);
 }
 
@@ -175,6 +169,7 @@ pixbuf_from_bytes (GBytes *bytes, gint width, gint height, GError **error)
 /* ------------------------------------------------------------------------ */
 
 typedef struct {
+  LsScreenshots *owner; /* 帯のサムネイルなら所属先 (失敗の集計用)。拡大表示では NULL */
   GtkWidget *stack;     /* "loading" / "image" / "error" */
   GtkWidget *image;
   GtkWidget *error_label;
@@ -186,6 +181,7 @@ typedef struct {
 static void
 image_slot_free (ImageSlot *slot)
 {
+  g_clear_object (&slot->owner);
   g_clear_object (&slot->stack);
   g_clear_object (&slot->image);
   g_clear_object (&slot->error_label);
@@ -199,6 +195,13 @@ slot_set_state (ImageSlot *slot, const gchar *child, const gchar *state)
 {
   gtk_stack_set_visible_child_name (GTK_STACK (slot->stack), child);
   atk_object_set_description (gtk_widget_get_accessible (slot->accessible_widget), state);
+
+  /* 帯のサムネイルがすべて取得できなかったら、帯ごと隠す */
+  if (slot->owner != NULL && g_str_equal (state, "error")) {
+    LsScreenshots *self = slot->owner;
+    if (++self->n_failed >= self->n_thumbs)
+      gtk_widget_hide (GTK_WIDGET (self));
+  }
 }
 
 /* 表示枠を作る。accessible_widget に状態 (description) を公開する */
@@ -378,17 +381,51 @@ clear_strip (LsScreenshots *self)
   g_list_free (children);
 }
 
-void
-ls_screenshots_set_component (LsScreenshots *self, AsComponent *cpt)
+/* サムネイルに使う画像: 幅 THUMB_WIDTH 以上のサムネイルのうち最小のもの。
+ * なければ元画像 (縮小して使う)、それもなければ最大のサムネイル */
+static AsImage *
+pick_thumb_image (AsScreenshot *scr)
 {
-  GPtrArray *screenshots = as_component_get_screenshots_all (cpt);
+  GPtrArray *images = as_screenshot_get_images (scr);
+  AsImage *fit = NULL, *source = NULL, *largest = NULL;
+
+  for (guint i = 0; images != NULL && i < images->len; i++) {
+    AsImage *img = g_ptr_array_index (images, i);
+    guint w = as_image_get_width (img) * MAX (as_image_get_scale (img), 1u);
+
+    if (as_image_get_kind (img) == AS_IMAGE_KIND_SOURCE) {
+      source = img;
+      continue;
+    }
+    if (w >= THUMB_WIDTH && (fit == NULL || w < as_image_get_width (fit) * MAX (as_image_get_scale (fit), 1u)))
+      fit = img;
+    if (largest == NULL || w > as_image_get_width (largest) * MAX (as_image_get_scale (largest), 1u))
+      largest = img;
+  }
+  if (fit != NULL)
+    return fit;
+  if (source != NULL)
+    return source;
+  return largest;
+}
+
+static void
+render (LsScreenshots *self, GPtrArray *screenshots)
+{
   guint n = 0;
 
-  /* 前のアプリのダウンロードを止める */
-  g_cancellable_cancel (self->cancellable);
-  g_clear_object (&self->cancellable);
-  self->cancellable = g_cancellable_new ();
   clear_strip (self);
+  self->n_thumbs = 0;
+  self->n_failed = 0;
+
+  /* 先に数えておく (失敗の集計で全数を使うため) */
+  for (guint i = 0; screenshots != NULL && i < screenshots->len; i++) {
+    AsScreenshot *scr = g_ptr_array_index (screenshots, i);
+    if (as_screenshot_get_media_kind (scr) == AS_SCREENSHOT_MEDIA_KIND_IMAGE &&
+        pick_thumb_image (scr) != NULL)
+      self->n_thumbs++;
+  }
+  gtk_widget_set_visible (GTK_WIDGET (self), self->n_thumbs > 0);
 
   for (guint i = 0; screenshots != NULL && i < screenshots->len; i++) {
     AsScreenshot *scr = g_ptr_array_index (screenshots, i);
@@ -400,7 +437,7 @@ ls_screenshots_set_component (LsScreenshots *self, AsComponent *cpt)
 
     if (as_screenshot_get_media_kind (scr) != AS_SCREENSHOT_MEDIA_KIND_IMAGE)
       continue;
-    img = as_screenshot_get_image (scr, THUMB_WIDTH, THUMB_HEIGHT, 1);
+    img = pick_thumb_image (scr);
     if (img == NULL)
       continue;
 
@@ -414,14 +451,63 @@ ls_screenshots_set_component (LsScreenshots *self, AsComponent *cpt)
     g_signal_connect (button, "clicked", G_CALLBACK (thumb_clicked_cb), NULL);
 
     frame = image_slot_new (THUMB_WIDTH, THUMB_HEIGHT, button, &slot);
+    slot->owner = g_object_ref (self);
     gtk_container_add (GTK_CONTAINER (button), frame);
     gtk_widget_show (button);
     gtk_box_pack_start (GTK_BOX (self->strip), button, FALSE, FALSE, 0);
 
     slot_load (slot, as_image_get_url (img), self->cancellable);
   }
+}
 
-  gtk_widget_set_visible (GTK_WIDGET (self), n > 0);
+static void
+lookup_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  g_autoptr(LsScreenshots) self = LS_SCREENSHOTS (user_data);
+  g_autoptr(GError) error = NULL;
+  g_autoptr(GPtrArray) latest = ls_media_catalog_lookup_finish (LS_MEDIA_CATALOG (source), res, &error);
+
+  /* 別のアプリに切り替えた */
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED) || self->cpt == NULL)
+    return;
+  /* 最新カタログにあればそれを、なければシステムのカタログの情報を使う */
+  render (self, latest != NULL ? latest : as_component_get_screenshots_all (self->cpt));
+}
+
+static void
+show_loading (LsScreenshots *self)
+{
+  GtkWidget *spinner = gtk_spinner_new ();
+
+  clear_strip (self);
+  gtk_spinner_start (GTK_SPINNER (spinner));
+  gtk_widget_set_size_request (spinner, THUMB_WIDTH, THUMB_HEIGHT);
+  atk_object_set_name (gtk_widget_get_accessible (spinner), "スクリーンショットを読み込み中");
+  gtk_widget_show (spinner);
+  gtk_box_pack_start (GTK_BOX (self->strip), spinner, FALSE, FALSE, 0);
+  gtk_widget_show (GTK_WIDGET (self));
+}
+
+void
+ls_screenshots_set_component (LsScreenshots *self, AsComponent *cpt)
+{
+  GPtrArray *own = as_component_get_screenshots_all (cpt);
+
+  /* 前のアプリのダウンロードを止める */
+  g_cancellable_cancel (self->cancellable);
+  g_clear_object (&self->cancellable);
+  self->cancellable = g_cancellable_new ();
+  g_set_object (&self->cpt, cpt);
+
+  /* Debian のカタログのアプリは、配布元の最新カタログで URL を引き直す
+   * (システムのカタログにスクリーンショットが無いアプリは対象にしない) */
+  if (own != NULL && own->len > 0 && ls_media_catalog_is_applicable (cpt)) {
+    show_loading (self);
+    ls_media_catalog_lookup_async (ls_media_catalog_get_default (), cpt, self->cancellable,
+                                   lookup_cb, g_object_ref (self));
+    return;
+  }
+  render (self, own);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -434,6 +520,7 @@ ls_screenshots_dispose (GObject *object)
   if (self->cancellable != NULL)
     g_cancellable_cancel (self->cancellable);
   g_clear_object (&self->cancellable);
+  g_clear_object (&self->cpt);
   G_OBJECT_CLASS (ls_screenshots_parent_class)->dispose (object);
 }
 

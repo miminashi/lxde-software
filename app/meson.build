@@ -5,6 +5,8 @@ executable('lxde-software',
   'ls-app-row.c',
   'ls-details.c',
   'ls-screenshots.c',
+  'ls-media-catalog.c',
+  'ls-net.c',
   'ls-window.c',
   dependencies : [gtk, appstream, packagekit, libsoup],
   install : true)

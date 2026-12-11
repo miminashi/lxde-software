@@ -51,6 +51,11 @@ SHOT_APP = "Lxsfixture Screenshots"
 SHOT_SEARCH = "lxsfixture"
 SHOT_METAINFO = "/usr/share/metainfo/lxde-software-e2e.metainfo.xml"
 SHOT_DESKTOP = "/usr/share/applications/lxde-software-e2e.desktop"
+# スクリーンショットがすべて 404 になる fixture アプリ
+BROKEN_APP = "Lxsbroken Screenshots"
+BROKEN_SEARCH = "lxsbroken"
+BROKEN_METAINFO = "/usr/share/metainfo/lxde-software-e2e-broken.metainfo.xml"
+BROKEN_DESKTOP = "/usr/share/applications/lxde-software-e2e-broken.desktop"
 
 
 @pytest.fixture(scope="module")
@@ -97,12 +102,29 @@ Icon=applications-utilities
 Categories=Utility;
 NoDisplay=false
 """
-    for path, content in ((SHOT_METAINFO, metainfo), (SHOT_DESKTOP, desktop)):
+    broken_metainfo = f"""<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>lxde-software-e2e-broken</id>
+  <name>{BROKEN_APP}</name>
+  <summary>Fixture whose screenshots are all missing</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>CC0-1.0</project_license>
+  <pkgname>lxde-software-e2e-broken-fixture</pkgname>
+  <launchable type="desktop-id">lxde-software-e2e-broken.desktop</launchable>
+  <description><p>Broken screenshot test fixture.</p></description>
+  <screenshots>{shot(1, "Missing 1", exists=False)}{shot(2, "Missing 2", exists=False)}
+  </screenshots>
+</component>
+"""
+    broken_desktop = desktop.replace(f"Name={SHOT_APP}", f"Name={BROKEN_APP}")
+    for path, content in ((SHOT_METAINFO, metainfo), (SHOT_DESKTOP, desktop),
+                          (BROKEN_METAINFO, broken_metainfo), (BROKEN_DESKTOP, broken_desktop)):
         subprocess.run(["sudo", "tee", path], input=content, text=True, check=True,
                        stdout=subprocess.DEVNULL)
     yield base
     server.terminate()
-    subprocess.run(["sudo", "rm", "-f", SHOT_METAINFO, SHOT_DESKTOP], check=False)
+    subprocess.run(["sudo", "rm", "-f", SHOT_METAINFO, SHOT_DESKTOP, BROKEN_METAINFO, BROKEN_DESKTOP],
+                   check=False)
 
 
 @pytest.fixture(scope="module")
@@ -321,11 +343,34 @@ def test_screenshot_viewer(app):
         lambda: not e2e.find_all(app, role="dialog", name="スクリーンショット", showing=True), 10)
 
 
-def test_screenshots_unavailable(app):
-    """実カタログ (Debian trixie) の URL は 404 になるが、落ちずにエラー表示になる。"""
+def debian_media_reachable():
+    try:
+        import urllib.request
+        urllib.request.urlopen("https://appstream.debian.org/data/", timeout=10)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def test_screenshots_all_failed_hidden(app):
+    """スクリーンショットがすべて取得できないアプリでは、帯ごと隠れる。"""
+    go_back_to_categories(app)
+    open_details_by_search(app, BROKEN_SEARCH, BROKEN_APP)
+    assert e2e.wait_until(lambda: not shot_states(app), 15), \
+        f"取得できないスクリーンショットの帯が残っている: {shot_states(app)}"
+    e2e.screenshot("ls-screenshots-hidden")
+
+
+def test_screenshots_debian_latest_catalog(app):
+    """apt のカタログ (Debian trixie のミラー) は古い URL を指していて 404 になるが、
+    アプリが配布元の最新カタログで URL を引き直し、実際のスクリーンショットが表示される。"""
+    if not debian_media_reachable():
+        pytest.skip("appstream.debian.org に接続できない")
     go_back_to_categories(app)
     open_details_by_search(app, TEST_PKG, TEST_APP)
     st = e2e.wait_until(lambda: (lambda x: x if x and all(v in ("loaded", "error") for v in x.values())
-                                 else None)(shot_states(app)), 60)
-    assert st, f"スクリーンショットの読み込みが終わらない: {shot_states(app)}"
-    e2e.screenshot("ls-screenshots-unavailable")
+                                 else None)(shot_states(app)), 120)
+    assert st and all(v == "loaded" for v in st.values()), f"スクリーンショットの状態: {shot_states(app)}"
+    cache = os.path.expanduser("~/.cache/lxde-software/catalogs")
+    assert any(f.endswith(".yml.gz") for f in os.listdir(cache)), "最新カタログのキャッシュがない"
+    e2e.screenshot("ls-screenshots-debian")
