@@ -1,5 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: lxde-software
+Source: https://github.com/miminashi/lxde-software
 
 Files: *
 Copyright: 2026 miminashi <s.nohara.2001@gmail.com>

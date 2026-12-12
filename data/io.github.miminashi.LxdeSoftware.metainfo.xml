@@ -18,6 +18,9 @@
       スクリーンショットを見て、インストール・削除・更新ができます。
     </p>
   </description>
+  <url type="homepage">https://github.com/miminashi/lxde-software</url>
+  <url type="bugtracker">https://github.com/miminashi/lxde-software/issues</url>
+  <url type="vcs-browser">https://github.com/miminashi/lxde-software</url>
   <launchable type="desktop-id">io.github.miminashi.LxdeSoftware.desktop</launchable>
   <categories>
     <category>System</category>

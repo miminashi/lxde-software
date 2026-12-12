@@ -12,6 +12,9 @@ Build-Depends: debhelper-compat (= 13),
                desktop-file-utils <!nocheck>
 Standards-Version: 4.7.2
 Rules-Requires-Root: no
+Homepage: https://github.com/miminashi/lxde-software
+Vcs-Browser: https://github.com/miminashi/lxde-software
+Vcs-Git: https://github.com/miminashi/lxde-software.git
 
 Package: lxde-software
 Architecture: any
