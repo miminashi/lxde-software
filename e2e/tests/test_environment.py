@@ -91,3 +91,32 @@ def test_packagekit_install_via_polkit():
     assert os.path.exists("/usr/games/sl")
     r = sh("pkcon", "-y", "remove", "sl", timeout=300)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr
+
+
+def test_games_launchable_from_menu():
+    """/usr/games のゲームも、デスクトップ (lxpanel のメニュー) から起動できる。
+
+    GIO は desktop ファイルの Exec を PATH で探し、見つからないと無効とみなす
+    (lxpanel は "Invalid desktop entry file" を出す)。実機の一般ユーザーと同じく
+    PATH に /usr/games が要る。
+    """
+    pid = subprocess.run(["pgrep", "-x", "lxpanel"], capture_output=True, text=True).stdout.split()
+    assert pid, "lxpanel が動いていない"
+    with open(f"/proc/{pid[0]}/environ", "rb") as f:
+        env = dict(kv.split(b"=", 1) for kv in f.read().split(b"\0") if b"=" in kv)
+    assert "/usr/games" in env[b"PATH"].decode().split(":"), env[b"PATH"]
+
+    # /usr/games だけにある Exec の desktop ファイルを、lxpanel と同じ PATH で GIO に読ませる
+    code = ("import sys; from gi.repository import Gio; "
+            "sys.exit(0 if Gio.DesktopAppInfo.new_from_filename(sys.argv[1]) else 1)")
+    desktop = "/tmp/e2e-games-path.desktop"
+    with open(desktop, "w") as f:
+        f.write("[Desktop Entry]\nType=Application\nName=e2e\nExec=e2e-games-path-probe\n")
+    probe = "/usr/games/e2e-games-path-probe"
+    subprocess.run(["sudo", "install", "-m", "755", "/bin/true", probe], check=True)
+    try:
+        r = subprocess.run(["python3", "-c", code, desktop], env={**os.environ, "PATH": env[b"PATH"].decode()})
+        assert r.returncode == 0, "Exec が /usr/games にある desktop ファイルを GIO が読めない"
+    finally:
+        subprocess.run(["sudo", "rm", "-f", probe])
+        os.remove(desktop)

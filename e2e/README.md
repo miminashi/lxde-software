@@ -114,5 +114,6 @@ REBUILD=1 ./e2e/clean/run.sh          # イメージを作り直す
 ## 注意
 
 - **x11vnc は認証なし**で、noVNC は既定で `0.0.0.0:6080` に公開している。同じネットワークに届く人なら誰でもデスクトップを操作でき、コンテナ内では sudo も使える (`/work` 経由でプロジェクトのファイルも書き換えられる)。信頼できないネットワークにつながる場合は `NOVNC_BIND=127.0.0.1` にすること
+- PATH は実機の一般ユーザーに合わせて `/usr/local/games:/usr/games` を含めている。ないと、GIO が `/usr/games` のゲームの desktop ファイルを無効とみなし、メニューから起動できない (`Invalid desktop entry file`)
 - Qt アプリを試す場合は `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` を付ける
 - systemd / logind / udev 依存の挙動を確認する必要が出たら VM (KVM) への移行を検討する

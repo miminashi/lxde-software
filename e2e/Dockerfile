@@ -74,11 +74,13 @@ RUN chmod +x /opt/e2e/start.sh /opt/e2e/tools/* \
 
 # docker exec でも同じセッションに接続できるよう、アドレスを固定して ENV で渡す
 # tools/lib はマウントされた /work/e2e 側を優先 (編集が再ビルドなしで反映される)
+# PATH には実機の一般ユーザー (/etc/profile) と同じく /usr/games を入れる。GIO は desktop ファイルの
+# Exec を PATH で探し、見つからないと無効とみなす (メニューからゲームを起動できなくなる)
 ENV DISPLAY=:1 \
     XDG_RUNTIME_DIR=/run/user/${UID} \
     DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${UID}/bus \
     LANG=C.UTF-8 \
-    PATH=/work/e2e/tools:/opt/e2e/tools:${PATH} \
+    PATH=/work/e2e/tools:/opt/e2e/tools:${PATH}:/usr/local/games:/usr/games \
     PYTHONPATH=/work/e2e/lib:/opt/e2e/lib \
     ARTIFACTS=/work/e2e/artifacts \
     SCREEN_GEOMETRY=1280x800x24
