@@ -1,7 +1,7 @@
 /* ls-window: メインウィンドウ
  *
  * ページ構成 (main_stack):
- *   loading    起動時のカタログ読み込み中
+ *   loading    起動時のカタログ読み込み中 (足りなければ PackageKit で取得する)
  *   explore    探す (カテゴリ一覧 / アプリ一覧 = explore_stack)
  *   installed  インストール済み
  *   updates    更新
@@ -12,6 +12,7 @@
 #include "ls-backend.h"
 #include "ls-catalog.h"
 #include "ls-details.h"
+#include "ls-swcatalog.h"
 
 typedef enum {
   OP_NONE,
@@ -28,6 +29,7 @@ struct _LsWindow {
   LsBackend   *backend;
   guint        startup_pending;
   gboolean     catalog_loaded;
+  gboolean     bootstrapping;   /* 起動時にカタログを取得中 */
 
   /* 実行中の操作 (同時に 1 つだけ) */
   LsOperation  op;
@@ -46,6 +48,7 @@ struct _LsWindow {
   GtkWidget   *info_label;
   GtkWidget   *main_stack;
   GtkWidget   *loading_label;
+  GtkWidget   *loading_progress;
 
   GtkWidget   *explore_stack;
   GtkWidget   *list_title;
@@ -338,6 +341,13 @@ op_progress_cb (gint percent, const gchar *status, gpointer user_data)
   if (self->op == OP_INSTALL || self->op == OP_REMOVE) {
     if (ls_details_get_component (LS_DETAILS (self->details)) == self->op_cpt)
       ls_details_set_progress (LS_DETAILS (self->details), percent, status);
+  } else if (self->op == OP_REFRESH_CACHE && self->bootstrapping) {
+    if (percent >= 0)
+      gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (self->loading_progress), percent / 100.0);
+    else
+      gtk_progress_bar_pulse (GTK_PROGRESS_BAR (self->loading_progress));
+    if (status != NULL)
+      gtk_progress_bar_set_text (GTK_PROGRESS_BAR (self->loading_progress), status);
   } else if (self->op == OP_REFRESH_CACHE || self->op == OP_UPDATE) {
     if (percent >= 0)
       gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (self->updates_progress), percent / 100.0);
@@ -605,15 +615,83 @@ update_all_clicked_cb (GtkButton *button, LsWindow *self)
 /* ------------------------------------------------------------------------ */
 
 static void
-startup_step_done (LsWindow *self)
+finish_startup (LsWindow *self)
 {
-  if (--self->startup_pending > 0)
-    return;
+  g_autoptr(GPtrArray) all = NULL;
+
+  if (self->bootstrapping) {
+    self->bootstrapping = FALSE;
+    end_operation (self);
+  }
+  /* カタログが空なら、「見つかりませんでした」ではなく原因が分かる表示にする */
+  all = ls_catalog_all_apps (self->catalog);
+  gtk_label_set_text (GTK_LABEL (self->empty_label), all->len > 0
+                      ? "見つかりませんでした"
+                      : "アプリ情報がありません。ネットワーク接続を確認して、アプリを起動し直してください");
   refresh_lists (self);
   gtk_stack_set_visible_child_name (GTK_STACK (self->main_stack), "explore");
   gtk_widget_set_sensitive (self->search_entry, TRUE);
   /* 起動前に入力された検索語があれば反映 */
   search_changed_cb (GTK_SEARCH_ENTRY (self->search_entry), self);
+}
+
+static void
+bootstrap_reload_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  LsWindow *self = LS_WINDOW (user_data);
+  g_autoptr(GError) error = NULL;
+
+  if (!ls_catalog_load_finish (LS_CATALOG (source), res, &error))
+    show_error (self, "アプリカタログの読み込みに失敗しました", error);
+  finish_startup (self);
+  g_object_unref (self);
+}
+
+static void
+bootstrap_refresh_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  LsWindow *self = LS_WINDOW (user_data);
+  g_autoptr(GError) error = NULL;
+
+  if (!ls_backend_refresh_cache_finish (LS_BACKEND (source), res, &error)) {
+    show_error (self, "アプリ情報を取得できませんでした", error);
+    finish_startup (self);
+  } else {
+    g_debug ("swcatalog: refreshed, reloading the catalog");
+    gtk_label_set_text (GTK_LABEL (self->loading_label), "アプリカタログを読み込み中…");
+    gtk_widget_hide (self->loading_progress);
+    ls_catalog_reload_async (self->catalog, NULL, bootstrap_reload_cb, g_object_ref (self));
+  }
+  g_object_unref (self);
+}
+
+/* インストール直後などで、システムにカタログやアイコンがなければ PackageKit で取得する
+ * (apt update と同じ処理。appstream の apt フックが /var/lib/swcatalog へ展開する) */
+static void
+start_bootstrap (LsWindow *self)
+{
+  ls_swcatalog_mark_attempted ();
+  self->bootstrapping = TRUE;
+  self->op = OP_REFRESH_CACHE;
+  gtk_widget_set_sensitive (self->check_button, FALSE);
+  gtk_widget_set_sensitive (self->update_all_button, FALSE);
+  gtk_label_set_text (GTK_LABEL (self->loading_label), "アプリ情報を取得しています…");
+  gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (self->loading_progress), 0.0);
+  gtk_progress_bar_set_text (GTK_PROGRESS_BAR (self->loading_progress), "準備中…");
+  gtk_widget_show (self->loading_progress);
+  ls_backend_refresh_cache_async (self->backend, op_progress_cb, self,
+                                  bootstrap_refresh_cb, g_object_ref (self));
+}
+
+static void
+startup_step_done (LsWindow *self)
+{
+  if (--self->startup_pending > 0)
+    return;
+  if (self->catalog_loaded && ls_swcatalog_needs_refresh ())
+    start_bootstrap (self);
+  else
+    finish_startup (self);
 }
 
 static void
@@ -704,6 +782,7 @@ build_explore (LsWindow *self)
   self->list_title = title_label ();
   self->app_list = new_app_list (self, "アプリ一覧");
   self->empty_label = gtk_label_new ("見つかりませんでした");
+  gtk_label_set_line_wrap (GTK_LABEL (self->empty_label), TRUE);
   gtk_widget_set_no_show_all (self->empty_label, TRUE);
   gtk_box_pack_start (GTK_BOX (list_box), self->list_title, FALSE, FALSE, 0);
   gtk_box_pack_start (GTK_BOX (list_box), self->empty_label, FALSE, FALSE, 12);
@@ -777,6 +856,13 @@ build_loading (LsWindow *self)
   self->loading_label = gtk_label_new ("アプリカタログを読み込み中…");
   gtk_box_pack_start (GTK_BOX (box), spinner, FALSE, FALSE, 0);
   gtk_box_pack_start (GTK_BOX (box), self->loading_label, FALSE, FALSE, 0);
+  self->loading_progress = gtk_progress_bar_new ();
+  gtk_progress_bar_set_show_text (GTK_PROGRESS_BAR (self->loading_progress), TRUE);
+  gtk_widget_set_size_request (self->loading_progress, 360, -1);
+  gtk_widget_set_halign (self->loading_progress, GTK_ALIGN_CENTER);
+  gtk_widget_set_no_show_all (self->loading_progress, TRUE);
+  atk_object_set_name (gtk_widget_get_accessible (self->loading_progress), "取得の進捗");
+  gtk_box_pack_start (GTK_BOX (box), self->loading_progress, FALSE, FALSE, 0);
   gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
   return box;
 }

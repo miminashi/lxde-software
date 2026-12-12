@@ -21,9 +21,9 @@ Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
          appstream,
+         apt-config-icons,
          packagekit
-Recommends: apt-config-icons,
-            apt-config-icons-large,
+Recommends: apt-config-icons-large,
             lxpolkit | polkit-1-auth-agent
 Description: lightweight software center for LXDE
  Find, install, remove and update applications on LXDE and other

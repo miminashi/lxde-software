@@ -17,6 +17,11 @@ void        ls_catalog_load_async      (LsCatalog           *self,
 gboolean    ls_catalog_load_finish     (LsCatalog           *self,
                                         GAsyncResult        *result,
                                         GError             **error);
+/* システムのカタログが更新された後に、新しい AsPool で読み直す (finish は load_finish) */
+void        ls_catalog_reload_async    (LsCatalog           *self,
+                                        GCancellable        *cancellable,
+                                        GAsyncReadyCallback  callback,
+                                        gpointer             user_data);
 
 /* 以下はすべて AsComponent の GPtrArray (名前順、パッケージ名を持つデスクトップアプリのみ) */
 GPtrArray  *ls_catalog_search          (LsCatalog   *self,

@@ -63,6 +63,33 @@ ls_catalog_load_async (LsCatalog           *self,
   as_pool_load_async (self->pool, cancellable, pool_load_cb, task);
 }
 
+static void
+pool_reload_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  g_autoptr(GTask) task = G_TASK (user_data);
+  LsCatalog *self = g_task_get_source_object (task);
+  GError *error = NULL;
+
+  if (!as_pool_load_finish (AS_POOL (source), res, &error)) {
+    g_task_return_error (task, error);
+    return;
+  }
+  g_set_object (&self->pool, AS_POOL (source));
+  g_task_return_boolean (task, TRUE);
+}
+
+void
+ls_catalog_reload_async (LsCatalog           *self,
+                         GCancellable        *cancellable,
+                         GAsyncReadyCallback  callback,
+                         gpointer             user_data)
+{
+  GTask *task = g_task_new (self, cancellable, callback, user_data);
+  g_autoptr(AsPool) pool = as_pool_new ();
+
+  as_pool_load_async (pool, cancellable, pool_reload_cb, task);
+}
+
 gboolean
 ls_catalog_load_finish (LsCatalog *self, GAsyncResult *result, GError **error)
 {
