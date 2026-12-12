@@ -49,6 +49,11 @@ def app_bin():
 SHOT_PORT = 8765
 SHOT_APP = "Lxsfixture Screenshots"
 SHOT_SEARCH = "lxsfixture"
+APP_LANG = "ja_JP.UTF-8"
+# 翻訳のあるアプリ (Debian のカタログに ja の名前・紹介文がある)
+L10N_PKG = "aisleriot"
+L10N_NAME = "Aisleriot ソリティア"
+L10N_SUMMARY = "いろいろなソリティアゲームを楽しんでください"
 SHOT_METAINFO = "/usr/share/metainfo/lxde-software-e2e.metainfo.xml"
 SHOT_DESKTOP = "/usr/share/applications/lxde-software-e2e.desktop"
 # スクリーンショットがすべて 404 になる fixture アプリ
@@ -133,7 +138,8 @@ def app(app_bin, screenshot_fixture):
     if pkg_installed(TEST_PKG):
         subprocess.run(["sudo", "apt-get", "remove", "-y", TEST_PKG], check=True,
                        capture_output=True)
-    r = sh("run_app.sh", "--name", APP_NAME, "--timeout", "60", app_bin)
+    # 日本語のデスクトップと同じロケールで起動する (コンテナ全体は LANG=C.UTF-8)
+    r = sh("env", f"LANG={APP_LANG}", "run_app.sh", "--name", APP_NAME, "--timeout", "60", app_bin)
     assert r.returncode == 0, r.stdout + r.stderr
     acc = e2e.get_app(APP_NAME, timeout=30)
     # カタログの読み込みが終わると検索欄が有効になる
@@ -341,6 +347,20 @@ def test_screenshot_viewer(app):
     e2e.click(e2e.find(dialog, role="push button", name="閉じる"))
     assert e2e.wait_until(
         lambda: not e2e.find_all(app, role="dialog", name="スクリーンショット", showing=True), 10)
+
+
+def test_localized_name(app):
+    """アプリ名・紹介文がロケール (ja_JP) の翻訳で表示され、日本語でも検索できる。"""
+    go_back_to_categories(app)
+    open_details_by_search(app, L10N_PKG, L10N_NAME)
+    e2e.find(app, role="label", name=L10N_SUMMARY, showing=True, timeout=10)
+    e2e.screenshot("ls-l10n-details")
+    go_back_to_categories(app)
+    e2e.click(tab(app, "探す"))
+    e2e.set_text(e2e.find(app, role="text", name="検索"), "ソリティア")
+    e2e.find(app, role="label", name_re="「ソリティア」の検索結果", showing=True, timeout=15)
+    e2e.find(app, role="list item", name=L10N_NAME, showing=True, timeout=15)
+    e2e.screenshot("ls-l10n-search")
 
 
 def debian_media_reachable():
