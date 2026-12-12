@@ -1,0 +1,48 @@
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.306: swcatalog: /var/lib/swcatalog/yaml: ディレクトリ“/var/lib/swcatalog/yaml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.306: swcatalog: /var/lib/swcatalog/xml: ディレクトリ“/var/lib/swcatalog/xml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.306: swcatalog: /usr/share/swcatalog/yaml: ディレクトリ“/usr/share/swcatalog/yaml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.306: swcatalog: /usr/share/swcatalog/xml: ディレクトリ“/usr/share/swcatalog/xml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11::MetaKey "$(COMPONENT)/dep11/Components-$(NATIVE_ARCHITECTURE).yml";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-small::MetaKey "$(COMPONENT)/dep11/icons-48x48.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-small::DefaultEnabled "true";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons::MetaKey "$(COMPONENT)/dep11/icons-64x64.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons::DefaultEnabled "true";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-hidpi::MetaKey "$(COMPONENT)/dep11/icons-64x64@2.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-hidpi::DefaultEnabled "false";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large::MetaKey "$(COMPONENT)/dep11/icons-128x128.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large::DefaultEnabled "true";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large-hidpi::MetaKey "$(COMPONENT)/dep11/icons-128x128@2.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.346: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large-hidpi::DefaultEnabled "false";
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.356: swcatalog: 0 apps, 0 with cached icons, 0 missing
+(lxde-software:12232): lxde-software-DEBUG: 01:29:02.357: swcatalog: catalog missing, icons 0/0 missing (ok)
+(lxde-software:12232): lxde-software-DEBUG: 01:29:08.225: packagekit: daemon is not running, refreshing with a fresh daemon
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.142: swcatalog: PackageKit refresh succeeded, reloading the catalog
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.145: swcatalog: /var/lib/swcatalog/yaml/deb.debian.org_debian_dists_trixie_main_dep11_Components-amd64.yml.gz -> /var/lib/apt/lists/deb.debian.org_debian_dists_trixie_main_dep11_Components-amd64.yml.gz
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.145: swcatalog: /var/lib/swcatalog/yaml/deb.debian.org_debian_dists_trixie_non-free-firmware_dep11_Components-amd64.yml.gz -> /var/lib/apt/lists/deb.debian.org_debian_dists_trixie_non-free-firmware_dep11_Components-amd64.yml.gz
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.145: swcatalog: /var/lib/swcatalog/xml: ディレクトリ“/var/lib/swcatalog/xml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.145: swcatalog: /usr/share/swcatalog/yaml: ディレクトリ“/usr/share/swcatalog/yaml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.145: swcatalog: /usr/share/swcatalog/xml: ディレクトリ“/usr/share/swcatalog/xml”を開くときにエラーが発生しました: そのようなファイルやディレクトリはありません
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.147: swcatalog: /var/lib/swcatalog/icons/debian-trixie-main/128x128: 1429 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.153: swcatalog: /var/lib/swcatalog/icons/debian-trixie-main/64x64: 2104 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.155: swcatalog: /var/lib/swcatalog/icons/debian-trixie-main/48x48: 1586 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.156: swcatalog: /var/lib/swcatalog/icons/debian-trixie-non-free-firmware/128x128: 0 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.156: swcatalog: /var/lib/swcatalog/icons/debian-trixie-non-free-firmware/64x64: 0 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.156: swcatalog: /var/lib/swcatalog/icons/debian-trixie-non-free-firmware/48x48: 0 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.157: swcatalog: /var/lib/app-info/icons/debian-trixie-main/128x128: 1429 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.160: swcatalog: /var/lib/app-info/icons/debian-trixie-main/64x64: 2104 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.162: swcatalog: /var/lib/app-info/icons/debian-trixie-main/48x48: 1586 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.163: swcatalog: /var/lib/app-info/icons/debian-trixie-non-free-firmware/128x128: 0 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.163: swcatalog: /var/lib/app-info/icons/debian-trixie-non-free-firmware/64x64: 0 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.163: swcatalog: /var/lib/app-info/icons/debian-trixie-non-free-firmware/48x48: 0 件 (mode 755, uid 0)
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.203: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11::MetaKey "$(COMPONENT)/dep11/Components-$(NATIVE_ARCHITECTURE).yml";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.203: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-small::MetaKey "$(COMPONENT)/dep11/icons-48x48.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.203: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-small::DefaultEnabled "true";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.203: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons::MetaKey "$(COMPONENT)/dep11/icons-64x64.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.203: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons::DefaultEnabled "true";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.204: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-hidpi::MetaKey "$(COMPONENT)/dep11/icons-64x64@2.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.204: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-hidpi::DefaultEnabled "false";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.204: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large::MetaKey "$(COMPONENT)/dep11/icons-128x128.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.204: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large::DefaultEnabled "true";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.204: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large-hidpi::MetaKey "$(COMPONENT)/dep11/icons-128x128@2.tar";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:06.204: swcatalog: apt: Acquire::IndexTargets::deb::DEP-11-icons-large-hidpi::DefaultEnabled "false";
+(lxde-software:12232): lxde-software-DEBUG: 01:30:07.267: swcatalog: 2045 apps, 2045 with cached icons, 0 missing
