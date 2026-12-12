@@ -7,6 +7,7 @@
 """
 import os
 import subprocess
+import time
 
 import pytest
 
@@ -234,6 +235,76 @@ def test_search(app):
     e2e.find(app, role="label", name_re=f"「{TEST_PKG}」の検索結果", showing=True)
     e2e.find(app, role="list item", name=TEST_APP, showing=True, timeout=15)
     e2e.screenshot("ls-search")
+
+
+def typing_latencies(app, text, probe_s=1.0):
+    """検索欄に text を 1 文字ずつ打ち、打つたびに probe_s 秒の間 AT-SPI で検索欄を読み続ける。
+    AT-SPI の応答はアプリのメインループが返すので、読み取りにかかった最大の時間が
+    「固まっていた時間」になる。文字ごとの最大値 (秒) を返す。"""
+    search = e2e.find(app, role="text", name="検索")
+    e2e.set_text(search, "")
+    e2e.focus(search)
+    worst = []
+    for ch in text:
+        e2e.type_text(ch, delay_ms=0)
+        end = time.monotonic() + probe_s
+        w = 0.0
+        while time.monotonic() < end:
+            t0 = time.monotonic()
+            e2e.get_text(search)
+            w = max(w, time.monotonic() - t0)
+            time.sleep(0.02)
+        worst.append(w)
+    return worst
+
+
+def test_search_responsive(app):
+    """検索欄に 1 文字ずつ打っても、アプリが固まらない (検索はメインループの外で行う)。"""
+    e2e.click(tab(app, "探す"))
+    worst = typing_latencies(app, "games")
+    print("search typing latency (s):", [round(w, 3) for w in worst])
+    assert max(worst) < 0.5, f"入力のたびに固まっている: {[round(w, 3) for w in worst]}"
+    e2e.find(app, role="label", name_re="「games」の検索結果", showing=True, timeout=15)
+    e2e.screenshot("ls-search-typing")
+
+
+def app_list_rows(app):
+    lst = e2e.find(app, name="アプリ一覧", showing=True)
+    # 前の結果の行は隠してから少しずつ消すので、表示されている行だけを数える
+    return [c for c in (lst.getChildAtIndex(i) for i in range(lst.childCount))
+            if c is not None and "visible" in e2e.states(c)]
+
+
+def test_search_one_letter(app):
+    """英字 1 文字では検索しない (全件が当たるだけなので)。表示は前のまま。"""
+    search = e2e.find(app, role="text", name="検索")
+    e2e.set_text(search, "")
+    e2e.find(app, role="push button", name="ゲーム", showing=True, timeout=10)
+    e2e.set_text(search, "a")
+    time.sleep(1.5)
+    assert not e2e.find_all(app, role="label", name_re="「a」の検索結果", showing=True)
+    e2e.find(app, role="push button", name="ゲーム", showing=True)
+
+
+def test_search_more_rows(app):
+    """結果が多いときは 50 件まで行にし、「さらに表示」で増やせる。"""
+    e2e.set_text(e2e.find(app, role="text", name="検索"), "game")
+    title = e2e.find(app, role="label", name_re=r"「game」の検索結果 \(\d+ 件\)", showing=True, timeout=15)
+    total = int(title.name.split("(")[1].split()[0])
+    assert total > 50, title.name
+    rows = e2e.wait_until(lambda: (r := app_list_rows(app)) and len(r) == 51 and r, 10)
+    assert rows, f"行の数が 51 (50 + さらに表示) でない: {len(app_list_rows(app))}"
+    assert rows[-1].name == f"さらに表示 (残り {total - 50} 件)", rows[-1].name
+    # 行は画面の外にあるので、フォーカスを移して Enter で押す
+    e2e.focus(rows[-1])
+    e2e.key("Return")
+    expect = min(200, total) + (1 if total > 200 else 0)
+    assert e2e.wait_until(lambda: len(app_list_rows(app)) == expect, 10), \
+        f"さらに表示で増えない: {len(app_list_rows(app))} (期待 {expect})"
+    # 後のテストのために、テスト用パッケージの検索結果に戻す
+    e2e.set_text(e2e.find(app, role="text", name="検索"), TEST_PKG)
+    e2e.find(app, role="label", name_re=f"「{TEST_PKG}」の検索結果", showing=True, timeout=15)
+    e2e.find(app, role="list item", name=TEST_APP, showing=True, timeout=15)
 
 
 def test_icon_cache_exists():

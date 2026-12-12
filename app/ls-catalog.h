@@ -23,9 +23,18 @@ void        ls_catalog_reload_async    (LsCatalog           *self,
                                         GAsyncReadyCallback  callback,
                                         gpointer             user_data);
 
-/* 以下はすべて AsComponent の GPtrArray (名前順、パッケージ名を持つデスクトップアプリのみ) */
-GPtrArray  *ls_catalog_search          (LsCatalog   *self,
-                                        const gchar *text);
+/* 検索 (スレッドで行う)。結果は AsComponent の GPtrArray (関連度順、パッケージ名を持つ
+ * デスクトップアプリのみ)。cancellable を取り消すと G_IO_ERROR_CANCELLED で終わる */
+void        ls_catalog_search_async    (LsCatalog           *self,
+                                        const gchar         *text,
+                                        GCancellable        *cancellable,
+                                        GAsyncReadyCallback  callback,
+                                        gpointer             user_data);
+GPtrArray  *ls_catalog_search_finish   (LsCatalog           *self,
+                                        GAsyncResult        *result,
+                                        GError             **error);
+
+/* 以下は AsComponent の GPtrArray (名前順、パッケージ名を持つデスクトップアプリのみ) */
 GPtrArray  *ls_catalog_by_category     (LsCatalog   *self,
                                         const gchar *category);
 GPtrArray  *ls_catalog_all_apps        (LsCatalog   *self);

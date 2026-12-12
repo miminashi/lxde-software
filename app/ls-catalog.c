@@ -119,9 +119,10 @@ compare_by_name (gconstpointer a, gconstpointer b)
 }
 
 /* AsComponentBox から、表示対象 (パッケージ名ありのデスクトップアプリ) だけを
- * 重複 (同じ ID) を除いて取り出し、名前順に並べる */
+ * 重複 (同じ ID) を除いて取り出す。sort_by_name なら名前順に並べ、そうでなければ元の順
+ * (検索なら関連度順) のまま */
 static GPtrArray *
-filter_box (AsComponentBox *box)
+filter_box_sorted (AsComponentBox *box, gboolean sort_by_name)
 {
   GPtrArray *out = g_ptr_array_new_with_free_func (g_object_unref);
   g_autoptr(GHashTable) seen = g_hash_table_new (g_str_hash, g_str_equal);
@@ -141,16 +142,53 @@ filter_box (AsComponentBox *box)
       continue;
     g_ptr_array_add (out, g_object_ref (cpt));
   }
-  g_ptr_array_sort (out, compare_by_name);
+  if (sort_by_name)
+    g_ptr_array_sort (out, compare_by_name);
   return out;
 }
 
-GPtrArray *
-ls_catalog_search (LsCatalog *self, const gchar *text)
+static GPtrArray *
+filter_box (AsComponentBox *box)
 {
-  g_autoptr(AsComponentBox) box = as_pool_search (self->pool, text);
+  return filter_box_sorted (box, TRUE);
+}
 
-  return filter_box (box);
+/* 検索は 1 回 0.3〜0.8 秒かかるので、メインループの外 (スレッド) で行う。
+ * AsPool は内部の GRWLock で守られているので、別スレッドから検索してよい。
+ * 再読み込み (ls_catalog_reload_async) でプールが差し替わっても、検索中のプールは ref で保つ */
+static void
+search_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *cancellable)
+{
+  AsPool *pool = g_object_get_data (G_OBJECT (task), "ls-pool");
+  g_autoptr(AsComponentBox) box = NULL;
+
+  if (g_task_return_error_if_cancelled (task))
+    return;
+  box = as_pool_search (pool, task_data);
+  if (g_task_return_error_if_cancelled (task))
+    return;
+  g_task_return_pointer (task, filter_box_sorted (box, FALSE), (GDestroyNotify) g_ptr_array_unref);
+}
+
+void
+ls_catalog_search_async (LsCatalog           *self,
+                         const gchar         *text,
+                         GCancellable        *cancellable,
+                         GAsyncReadyCallback  callback,
+                         gpointer             user_data)
+{
+  g_autoptr(GTask) task = g_task_new (self, cancellable, callback, user_data);
+
+  g_task_set_source_tag (task, ls_catalog_search_async);
+  g_task_set_task_data (task, g_strdup (text), g_free);
+  g_object_set_data_full (G_OBJECT (task), "ls-pool", g_object_ref (self->pool), g_object_unref);
+  g_task_run_in_thread (task, search_thread);
+}
+
+GPtrArray *
+ls_catalog_search_finish (LsCatalog *self, GAsyncResult *result, GError **error)
+{
+  return g_task_propagate_pointer (G_TASK (result), error);
 }
 
 GPtrArray *

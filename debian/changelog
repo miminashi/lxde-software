@@ -1,3 +1,13 @@
+lxde-software (0.1.1) trixie; urgency=medium
+
+  * 検索窓に入力するたびにアプリが固まる問題を修正。
+    - 検索をメインループの外 (スレッド) で行う。
+    - 英字 1 文字では検索しない (全件が当たるため)。
+    - 検索結果は関連度順に 50 件まで表示し、「さらに表示」で増やせるようにした。
+    - 結果の行を少しずつ作り、入力と描画を止めないようにした。
+
+ -- miminashi <s.nohara.2001@gmail.com>  Sun, 13 Dec 2026 02:12:29 +0900
+
 lxde-software (0.1.0) trixie; urgency=medium
 
   * Initial release.

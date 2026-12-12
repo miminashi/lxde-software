@@ -43,8 +43,8 @@ jobs:
           {
             echo '## 変更点'
             echo
-            # debian/changelog の先頭のエントリ (最初の " -- " の行まで) の箇条書き
-            awk 'NR > 1 && /^ -- / { exit } NR > 1 && /^  [*-] / { sub(/^  /, ""); print }' debian/changelog
+            # debian/changelog の先頭のエントリ (最初の " -- " の行まで) の箇条書き (入れ子も含む)
+            awk 'NR > 1 && /^ -- / { exit } NR > 1 && /^  +[*-] / { sub(/^  /, ""); print }' debian/changelog
             echo
             echo '## インストール (Debian trixie)'
             echo
