@@ -1,0 +1,31 @@
+Source: lxde-software
+Section: admin
+Priority: optional
+Maintainer: miminashi <s.nohara.2001@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               meson,
+               pkgconf,
+               libgtk-3-dev,
+               libappstream-dev,
+               libpackagekit-glib2-dev,
+               libsoup-3.0-dev,
+               desktop-file-utils <!nocheck>
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: lxde-software
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         packagekit
+Recommends: apt-config-icons,
+            apt-config-icons-large,
+            lxpolkit | polkit-1-auth-agent
+Description: lightweight software center for LXDE
+ Find, install, remove and update applications on LXDE and other
+ lightweight desktops. A small GTK 3 alternative to GNOME Software.
+ .
+ The application catalog comes from AppStream and package operations
+ are carried out through PackageKit. On Debian, screenshots are looked
+ up in the latest catalog published at appstream.debian.org, which is
+ downloaded and cached once a week.

@@ -1,0 +1,38 @@
+ new Debian package, version 2.0.
+ size 27280 bytes: control archive=1008 bytes.
+     917 bytes,    17 lines      control
+     434 bytes,     6 lines      md5sums
+ Package: lxde-software
+ Version: 0.1.0
+ Architecture: amd64
+ Maintainer: miminashi <s.nohara.2001@gmail.com>
+ Installed-Size: 96
+ Depends: libappstream5 (>= 1.0.0), libatk1.0-0t64 (>= 1.12.4), libc6 (>= 2.34), libgdk-pixbuf-2.0-0 (>= 2.22.0), libglib2.0-0t64 (>= 2.80.0), libgtk-3-0t64 (>= 3.16.2), libpackagekit-glib2-18 (>= 0.9.4), libsoup-3.0-0 (>= 3.0.3), packagekit
+ Recommends: apt-config-icons, apt-config-icons-large, lxpolkit | polkit-1-auth-agent
+ Section: admin
+ Priority: optional
+ Description: lightweight software center for LXDE
+  Find, install, remove and update applications on LXDE and other
+  lightweight desktops. A small GTK 3 alternative to GNOME Software.
+  .
+  The application catalog comes from AppStream and package operations
+  are carried out through PackageKit. On Debian, screenshots are looked
+  up in the latest catalog published at appstream.debian.org, which is
+  downloaded and cached once a week.
+
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/bin/
+-rwxr-xr-x root/root     80024 2026-12-12 12:35 ./usr/bin/lxde-software
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/applications/
+-rw-r--r-- root/root       326 2026-12-11 23:24 ./usr/share/applications/lxde-software.desktop
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/doc/
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/doc/lxde-software/
+-rw-r--r-- root/root       144 2026-12-12 12:35 ./usr/share/doc/lxde-software/changelog.gz
+-rw-r--r-- root/root       822 2026-12-12 12:35 ./usr/share/doc/lxde-software/copyright
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/man/
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/man/man1/
+-rw-r--r-- root/root       523 2026-12-12 12:35 ./usr/share/man/man1/lxde-software.1.gz
+drwxr-xr-x root/root         0 2026-12-12 12:35 ./usr/share/metainfo/
+-rw-r--r-- root/root      1260 2026-12-12 12:35 ./usr/share/metainfo/lxde-software.metainfo.xml

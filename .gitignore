@@ -17,3 +17,6 @@ __pycache__/
 
 # Claude Code ローカル設定
 .claude/settings.local.json
+
+# deb パッケージの出力
+/dist/

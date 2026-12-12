@@ -18,3 +18,6 @@ subdir('app')
 
 install_data('data/lxde-software.desktop',
   install_dir : get_option('datadir') / 'applications')
+install_data('data/lxde-software.metainfo.xml',
+  install_dir : get_option('datadir') / 'metainfo')
+install_man('data/lxde-software.1')

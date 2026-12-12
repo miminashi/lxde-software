@@ -39,6 +39,9 @@ def pkg_installed(name):
 # --------------------------------------------------------------------------
 @pytest.fixture(scope="module")
 def app_bin():
+    # LS_APP_BIN を指定すると、インストール済みのバイナリ (deb など) をテストする
+    if os.environ.get("LS_APP_BIN"):
+        return os.environ["LS_APP_BIN"]
     if not os.path.exists(os.path.join(BUILD, "build.ninja")):
         subprocess.run(["meson", "setup", BUILD, ROOT], check=True)
     subprocess.run(["ninja", "-C", BUILD], check=True)

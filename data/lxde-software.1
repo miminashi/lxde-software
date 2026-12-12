@@ -1,0 +1,27 @@
+.TH LXDE-SOFTWARE 1 "December 2026" "lxde-software 0.1.0" "User Commands"
+.SH NAME
+lxde-software \- lightweight software center for LXDE
+.SH SYNOPSIS
+.B lxde-software
+.SH DESCRIPTION
+.B lxde-software
+lets you find, install, remove and update applications.
+The application catalog is read from AppStream and package operations are
+performed through PackageKit, which asks for authorization through polkit.
+.PP
+On Debian, screenshots are looked up in the latest catalog published at
+https://appstream.debian.org, which is cached in
+.I $XDG_CACHE_HOME/lxde-software
+and refreshed at most once a week.
+.SH ENVIRONMENT
+.TP
+.B LS_MEDIA_CATALOG_URL
+Base URL of the catalog used for screenshots
+(default: https://appstream.debian.org/data).
+.SH FILES
+.TP
+.I ~/.cache/lxde-software/
+Downloaded catalogs and screenshots.
+.SH SEE ALSO
+.BR appstreamcli (1),
+.BR pkcon (1)

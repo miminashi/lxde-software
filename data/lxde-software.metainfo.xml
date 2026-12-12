@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.LxdeSoftware</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>LXDE Software</name>
+  <name xml:lang="ja">LXDE ソフトウェア</name>
+  <summary>Find, install and update applications</summary>
+  <summary xml:lang="ja">アプリの検索・インストール・更新</summary>
+  <description>
+    <p>
+      A lightweight software center for LXDE. Browse applications by
+      category, search the catalog, view screenshots, and install, remove
+      or update applications.
+    </p>
+    <p xml:lang="ja">
+      LXDE 向けの軽量なソフトウェアセンターです。カテゴリやキーワードでアプリを探し、
+      スクリーンショットを見て、インストール・削除・更新ができます。
+    </p>
+  </description>
+  <launchable type="desktop-id">lxde-software.desktop</launchable>
+  <categories>
+    <category>System</category>
+    <category>PackageManager</category>
+  </categories>
+  <developer>
+    <name>miminashi</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-12"/>
+  </releases>
+</component>

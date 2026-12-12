@@ -1,0 +1,111 @@
+dpkg-buildpackage: info: source package lxde-software
+dpkg-buildpackage: info: source version 0.1.0
+dpkg-buildpackage: info: source distribution trixie
+dpkg-buildpackage: info: source changed by miminashi <s.nohara.2001@gmail.com>
+dpkg-buildpackage: info: host architecture amd64
+ dpkg-source --before-build .
+ debian/rules clean
+dh clean
+   dh_clean
+ debian/rules binary
+dh binary
+   dh_update_autotools_config
+   dh_autoreconf
+   dh_auto_configure
+	cd obj-x86_64-linux-gnu && DEB_PYTHON_INSTALL_LAYOUT=deb LC_ALL=C.UTF-8 meson setup .. --wrap-mode=nodownload --buildtype=plain --prefix=/usr --sysconfdir=/etc --localstatedir=/var --libdir=lib/x86_64-linux-gnu -Dpython.bytecompile=-1
+The Meson build system
+Version: 1.7.0
+Source dir: /build/lxde-software
+Build dir: /build/lxde-software/obj-x86_64-linux-gnu
+Build type: native build
+Project name: lxde-software
+Project version: 0.1.0
+C compiler for the host machine: cc (gcc 14.2.0 "cc (Debian 14.2.0-19) 14.2.0")
+C linker for the host machine: cc ld.bfd 2.44
+Host machine cpu family: x86_64
+Host machine cpu: x86_64
+Found pkg-config: YES (/usr/bin/pkg-config) 1.8.1
+Run-time dependency gtk+-3.0 found: YES 3.24.49
+Run-time dependency appstream found: YES 1.0.5
+Run-time dependency packagekit-glib2 found: YES 1.3.1
+Run-time dependency libsoup-3.0 found: YES 3.6.5
+Build targets in project: 1
+
+lxde-software 0.1.0
+
+  User defined options
+    buildtype         : plain
+    libdir            : lib/x86_64-linux-gnu
+    localstatedir     : /var
+    prefix            : /usr
+    python.bytecompile: -1
+    sysconfdir        : /etc
+    wrap_mode         : nodownload
+
+Found ninja-1.12.1 at /usr/bin/ninja
+   dh_auto_build
+	cd obj-x86_64-linux-gnu && LC_ALL=C.UTF-8 ninja -j32 -v
+[1/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-net.c.o -MF app/lxde-software.p/ls-net.c.o.d -o app/lxde-software.p/ls-net.c.o -c ../app/ls-net.c
+[2/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-catalog.c.o -MF app/lxde-software.p/ls-catalog.c.o.d -o app/lxde-software.p/ls-catalog.c.o -c ../app/ls-catalog.c
+[3/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-backend.c.o -MF app/lxde-software.p/ls-backend.c.o.d -o app/lxde-software.p/ls-backend.c.o -c ../app/ls-backend.c
+[4/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/main.c.o -MF app/lxde-software.p/main.c.o.d -o app/lxde-software.p/main.c.o -c ../app/main.c
+[5/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-media-catalog.c.o -MF app/lxde-software.p/ls-media-catalog.c.o.d -o app/lxde-software.p/ls-media-catalog.c.o -c ../app/ls-media-catalog.c
+[6/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-details.c.o -MF app/lxde-software.p/ls-details.c.o.d -o app/lxde-software.p/ls-details.c.o -c ../app/ls-details.c
+[7/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-app-row.c.o -MF app/lxde-software.p/ls-app-row.c.o.d -o app/lxde-software.p/ls-app-row.c.o -c ../app/ls-app-row.c
+[8/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-screenshots.c.o -MF app/lxde-software.p/ls-screenshots.c.o.d -o app/lxde-software.p/ls-screenshots.c.o -c ../app/ls-screenshots.c
+[9/10] cc -Iapp/lxde-software.p -Iapp -I../app -I/usr/include/gtk-3.0 -I/usr/include/pango-1.0 -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/sysprof-6 -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/fribidi -I/usr/include/cairo -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/x86_64-linux-gnu -I/usr/include/webp -I/usr/include/gio-unix-2.0 -I/usr/include/cloudproviders -I/usr/include/atk-1.0 -I/usr/include/at-spi2-atk/2.0 -I/usr/include/at-spi-2.0 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -I/usr/include/appstream -I/usr/include/PackageKit -I/usr/include/libsoup-3.0 -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -Wextra -std=gnu11 -DI_KNOW_THE_PACKAGEKIT_GLIB2_API_IS_SUBJECT_TO_CHANGE -Wno-unused-parameter -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -pthread -isystem /usr/include/mit-krb5 -MD -MQ app/lxde-software.p/ls-window.c.o -MF app/lxde-software.p/ls-window.c.o.d -o app/lxde-software.p/ls-window.c.o -c ../app/ls-window.c
+[10/10] cc  -o app/lxde-software app/lxde-software.p/main.c.o app/lxde-software.p/ls-catalog.c.o app/lxde-software.p/ls-backend.c.o app/lxde-software.p/ls-app-row.c.o app/lxde-software.p/ls-details.c.o app/lxde-software.p/ls-screenshots.c.o app/lxde-software.p/ls-media-catalog.c.o app/lxde-software.p/ls-net.c.o app/lxde-software.p/ls-window.c.o -Wl,--as-needed -Wl,--no-undefined -Wl,-z,relro -Wl,-z,now -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/lxde-software=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -Wdate-time -D_FORTIFY_SOURCE=2 -Wl,--start-group /usr/lib/x86_64-linux-gnu/libgtk-3.so /usr/lib/x86_64-linux-gnu/libgdk-3.so /usr/lib/x86_64-linux-gnu/libz.so /usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so /usr/lib/x86_64-linux-gnu/libpango-1.0.so /usr/lib/x86_64-linux-gnu/libharfbuzz.so /usr/lib/x86_64-linux-gnu/libatk-1.0.so /usr/lib/x86_64-linux-gnu/libcairo-gobject.so /usr/lib/x86_64-linux-gnu/libcairo.so /usr/lib/x86_64-linux-gnu/libgdk_pixbuf-2.0.so /usr/lib/x86_64-linux-gnu/libgio-2.0.so /usr/lib/x86_64-linux-gnu/libgobject-2.0.so /usr/lib/x86_64-linux-gnu/libglib-2.0.so /usr/lib/x86_64-linux-gnu/libappstream.so /usr/lib/x86_64-linux-gnu/libpackagekit-glib2.so /usr/lib/x86_64-linux-gnu/libsoup-3.0.so /usr/lib/x86_64-linux-gnu/libgmodule-2.0.so -Wl,--end-group -pthread
+   debian/rules override_dh_auto_test
+make[1]: Entering directory '/build/lxde-software'
+desktop-file-validate data/lxde-software.desktop
+data/lxde-software.desktop: hint: value item "PackageManager" in key "Categories" in group "Desktop Entry" can be extended with another category among the following categories: Settings
+make[1]: Leaving directory '/build/lxde-software'
+   create-stamp debian/debhelper-build-stamp
+   dh_prep
+   dh_auto_install --destdir=debian/lxde-software/
+	cd obj-x86_64-linux-gnu && DESTDIR=/build/lxde-software/debian/lxde-software LC_ALL=C.UTF-8 ninja install
+[0/1] Installing files
+Installing app/lxde-software to /build/lxde-software/debian/lxde-software/usr/bin
+Installing /build/lxde-software/data/lxde-software.1 to /build/lxde-software/debian/lxde-software/usr/share/man/man1
+Installing /build/lxde-software/data/lxde-software.desktop to /build/lxde-software/debian/lxde-software/usr/share/applications
+Installing /build/lxde-software/data/lxde-software.metainfo.xml to /build/lxde-software/debian/lxde-software/usr/share/metainfo
+   dh_installdocs
+   dh_installchangelogs
+   dh_installman
+   dh_perl
+   dh_link
+   dh_strip_nondeterminism
+   dh_compress
+   dh_fixperms
+   dh_missing
+   dh_dwz -a
+   dh_strip -a
+   dh_makeshlibs -a
+   dh_shlibdeps -a
+   dh_installdeb
+   dh_gencontrol
+   dh_md5sums
+   dh_builddeb
+dpkg-deb: building package 'lxde-software-dbgsym' in '../lxde-software-dbgsym_0.1.0_amd64.deb'.
+dpkg-deb: building package 'lxde-software' in '../lxde-software_0.1.0_amd64.deb'.
+ dpkg-genbuildinfo --build=binary -O../lxde-software_0.1.0_amd64.buildinfo
+ dpkg-genchanges --build=binary -O../lxde-software_0.1.0_amd64.changes
+dpkg-genchanges: info: binary-only upload (no source code included)
+ dpkg-source --after-build .
+dpkg-buildpackage: info: binary-only upload (no source included)
+== lintian
+running with root privileges is not recommended!
+N:
+W: lxde-software: appstream-metadata-validation-failed Problems reported by "appstreamcli validate-tree".
+N: 
+N:   The specified AppStream metadata file fail to validate using 'appstreamcli
+N:   validate-tree --no-net path-to-package-root'.
+N: 
+N:   Please refer to https://wiki.debian.org/AppStream/Guidelines for details.
+N: 
+N:   Visibility: warning
+N:   Show-Always: no
+N:   Check: appstream-metadata
+N: 
+-rw-r--r-- 1 ubuntu ubuntu  27280 12月 12 12:50 /home/ubuntu/projects/lxde-software/dist/lxde-software_0.1.0_amd64.deb
+-rw-r--r-- 1 ubuntu ubuntu 109832 12月 12 12:50 /home/ubuntu/projects/lxde-software/dist/lxde-software-dbgsym_0.1.0_amd64.deb

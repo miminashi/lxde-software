@@ -1,0 +1,3 @@
+# deb ビルド用イメージに渡すのは debian/control だけ
+*
+!debian/control
