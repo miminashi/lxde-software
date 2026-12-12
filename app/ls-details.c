@@ -59,6 +59,10 @@ info_label (void)
 
   gtk_label_set_xalign (GTK_LABEL (label), 0.0);
   gtk_label_set_selectable (GTK_LABEL (label), TRUE);
+  /* 選択可能なラベルはフォーカスを受けると全文が選択されるため、
+   * ページを開いたときに選択状態にならないようフォーカス対象から外す
+   * (マウスでの選択・コピーはできる) */
+  gtk_widget_set_can_focus (label, FALSE);
   gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
   return label;
 }
@@ -84,6 +88,7 @@ ls_details_init (LsDetails *self)
   self->name_label = gtk_label_new (NULL);
   gtk_label_set_xalign (GTK_LABEL (self->name_label), 0.0);
   gtk_label_set_selectable (GTK_LABEL (self->name_label), TRUE);
+  gtk_widget_set_can_focus (self->name_label, FALSE);
   self->summary_label = info_label ();
   gtk_box_pack_start (GTK_BOX (titles), self->name_label, FALSE, FALSE, 0);
   gtk_box_pack_start (GTK_BOX (titles), self->summary_label, FALSE, FALSE, 0);
