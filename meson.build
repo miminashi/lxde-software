@@ -16,8 +16,8 @@ add_project_arguments(
 
 subdir('app')
 
-install_data('data/lxde-software.desktop',
+install_data('data/io.github.miminashi.LxdeSoftware.desktop',
   install_dir : get_option('datadir') / 'applications')
-install_data('data/lxde-software.metainfo.xml',
+install_data('data/io.github.miminashi.LxdeSoftware.metainfo.xml',
   install_dir : get_option('datadir') / 'metainfo')
 install_man('data/lxde-software.1')

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>app.LxdeSoftware</id>
+  <id>io.github.miminashi.LxdeSoftware</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-2.0-or-later</project_license>
   <name>LXDE Software</name>
@@ -18,12 +18,12 @@
       スクリーンショットを見て、インストール・削除・更新ができます。
     </p>
   </description>
-  <launchable type="desktop-id">lxde-software.desktop</launchable>
+  <launchable type="desktop-id">io.github.miminashi.LxdeSoftware.desktop</launchable>
   <categories>
     <category>System</category>
     <category>PackageManager</category>
   </categories>
-  <developer>
+  <developer id="io.github.miminashi">
     <name>miminashi</name>
   </developer>
   <content_rating type="oars-1.1"/>

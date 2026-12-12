@@ -7,5 +7,5 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-	desktop-file-validate data/lxde-software.desktop
+	desktop-file-validate data/io.github.miminashi.LxdeSoftware.desktop
 endif

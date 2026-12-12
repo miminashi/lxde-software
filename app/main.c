@@ -23,7 +23,7 @@ main (int argc, char **argv)
   g_set_prgname ("lxde-software");
   g_set_application_name ("ソフトウェア");
 
-  app = gtk_application_new ("app.LxdeSoftware", G_APPLICATION_DEFAULT_FLAGS);
+  app = gtk_application_new ("io.github.miminashi.LxdeSoftware", G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect (app, "activate", G_CALLBACK (activate_cb), NULL);
   return g_application_run (G_APPLICATION (app), argc, argv);
 }
