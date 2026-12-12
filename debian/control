@@ -20,6 +20,7 @@ Package: lxde-software
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
+         appstream,
          packagekit
 Recommends: apt-config-icons,
             apt-config-icons-large,
