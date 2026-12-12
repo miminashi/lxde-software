@@ -1,0 +1,68 @@
+# v<version> のタグを push すると、CI (ビルドと E2E) を通した deb を GitHub Releases に出す
+#   手順: README の「リリースの手順」
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Release を作る
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: タグとバージョンの整合
+        id: version
+        run: echo "version=$(packaging/check-version.sh "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist
+
+      - name: 添付ファイルとリリースノート
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          deb=lxde-software_${VERSION}_amd64.deb
+          cp "dist/$deb" release/   # dbgsym は添付しない
+          (cd release && sha256sum "$deb" > SHA256SUMS && cat SHA256SUMS)
+          {
+            echo '## 変更点'
+            echo
+            # debian/changelog の先頭のエントリ (最初の " -- " の行まで) の箇条書き
+            awk 'NR > 1 && /^ -- / { exit } NR > 1 && /^  [*-] / { sub(/^  /, ""); print }' debian/changelog
+            echo
+            echo '## インストール (Debian trixie)'
+            echo
+            echo '```bash'
+            echo "wget https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${deb}"
+            echo 'sudo apt update'
+            echo "sudo apt install ./${deb}"
+            echo '```'
+            echo
+            echo "詳しくは [README](https://github.com/${GITHUB_REPOSITORY}#readme) を参照してください。"
+          } > notes.md
+          cat notes.md
+
+      - name: Release を作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "lxde-software $VERSION" --notes-file notes.md \
+            release/*

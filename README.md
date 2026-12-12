@@ -1,5 +1,7 @@
 # lxde-software
 
+[![CI](https://github.com/miminashi/lxde-software/actions/workflows/ci.yml/badge.svg)](https://github.com/miminashi/lxde-software/actions/workflows/ci.yml)
+
 LXDE で使える、軽量なソフトウェアセンターです。GNOME Software の代わりに使えます。
 
 - カテゴリやキーワードでアプリを探せます。
@@ -19,21 +21,19 @@ LXDE で使える、軽量なソフトウェアセンターです。GNOME Softwa
 
 ## インストール (Debian trixie)
 
-### 1. deb パッケージを作る
+### 1. deb パッケージをダウンロードする
 
-Docker が使えるマシンで実行します。
+[Releases](https://github.com/miminashi/lxde-software/releases/latest) から `lxde-software_<バージョン>_amd64.deb` をダウンロードします。端末からなら次のようにします。
 
 ```bash
-git clone https://github.com/miminashi/lxde-software.git
-cd lxde-software
-packaging/build-deb.sh
+wget https://github.com/miminashi/lxde-software/releases/download/v0.1.0/lxde-software_0.1.0_amd64.deb
 ```
 
-`dist/lxde-software_0.1.0_amd64.deb` ができます。初回はビルド環境のイメージを作るので、数分かかります。
+自分でビルドしたいときは、下の「[ソースからビルドする](#ソースからビルドする)」を参照してください。
 
 ### 2. インストールする
 
-deb を Debian のマシンにコピーして、次のコマンドを実行します。
+ダウンロードしたディレクトリで、次のコマンドを実行します。
 
 ```bash
 sudo apt update
@@ -71,9 +71,21 @@ LS_DEBUG=1 lxde-software 2>&1 | grep -E 'swcatalog|icon:'
 
 Debian のアプリのスクリーンショットを表示するため、アプリは配布元の最新カタログ (https://appstream.debian.org、約 8MB) を取得します。取得したカタログは `~/.cache/lxde-software/` に保存し、更新を確かめるのは週 1 回までです。apt が取得するミラーのカタログは、スクリーンショットの URL が古くなっていることがあるためです。
 
+## ソースからビルドする
+
+deb パッケージを作るときは、Docker が使えるマシンで実行します。
+
+```bash
+git clone https://github.com/miminashi/lxde-software.git
+cd lxde-software
+packaging/build-deb.sh
+```
+
+`dist/lxde-software_0.1.0_amd64.deb` ができます。初回はビルド環境のイメージを作るので、数分かかります。lintian で error か warning が出たときや、desktop ファイル・metainfo の検証に通らないときは失敗します。
+
 ## 開発
 
-ソースからビルドします。
+ソースからビルドして、そのまま動かします。
 
 ```bash
 sudo apt install meson pkgconf libgtk-3-dev libappstream-dev libpackagekit-glib2-dev libsoup-3.0-dev
@@ -83,6 +95,28 @@ ninja -C build
 ```
 
 E2E テスト環境 (Docker 上の LXDE デスクトップ) については、[e2e/README.md](e2e/README.md) を参照してください。
+
+### CI
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) で、main への push と pull request ごとに次を行います。
+
+- バージョンの整合 (`packaging/check-version.sh`)
+- deb のビルド・lintian・メタデータの検証 (`packaging/build-deb.sh`)
+- 素の Debian に deb を入れるところからの E2E (`e2e/clean/run.sh`)。スクリーンショットとログは、実行結果の artifact `e2e-clean-artifacts` に入ります
+
+### リリースの手順
+
+1. 次の 3 か所のバージョンを上げます。
+   - `meson.build` の `version`
+   - `debian/changelog` に新しいエントリを足す (`dch -v <バージョン>`)
+   - `data/io.github.miminashi.LxdeSoftware.metainfo.xml` の `<releases>` の先頭に `<release version="..." date="..."/>` を足す
+2. `packaging/check-version.sh` で、3 か所がそろっていることを確かめます。
+3. コミットして main に push し、CI が通ったらタグを push します。
+   ```bash
+   git tag v<バージョン>
+   git push origin v<バージョン>
+   ```
+4. [.github/workflows/release.yml](.github/workflows/release.yml) が、CI (ビルドと E2E) を通してから Release を作り、deb と `SHA256SUMS` を添付します。リリースノートには `debian/changelog` の先頭のエントリが入ります。
 
 ## ライセンス
 

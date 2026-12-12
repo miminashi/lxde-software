@@ -1,0 +1,61 @@
+# deb のビルドと、素の Debian に入れるところからの E2E。リリース (release.yml) からも呼ばれる
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # PR と main は、新しい push があれば古い実行を取り消す。タグ (リリースから呼ばれたとき) は取り消さない
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+
+jobs:
+  build:
+    name: deb のビルド
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: バージョンの整合
+        run: packaging/check-version.sh
+
+      - name: ビルド・lintian・メタデータの検証
+        run: packaging/build-deb.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  e2e-clean:
+    name: E2E (素の Debian)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist
+
+      - name: E2E (e2e/clean の全シナリオ)
+        run: ./e2e/clean/run.sh
+
+      - name: スクリーンショットとログを保存
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-clean-artifacts
+          path: e2e/artifacts/clean
+          if-no-files-found: ignore

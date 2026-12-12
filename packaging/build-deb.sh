@@ -20,7 +20,8 @@ git -C "$ROOT" ls-files -z --cached --others --exclude-standard \
       dpkg-buildpackage -us -uc -b
       cd /build
       echo "== lintian"
-      lintian --info --display-info --pedantic ./*.changes || true
+      # error と warning があれば失敗させる (info・pedantic は表示だけ)
+      lintian --info --display-info --pedantic --fail-on error,warning ./*.changes
       cp ./*.deb ./*.buildinfo ./*.changes /out/
       chown -R '"$(id -u):$(id -g)"' /out'
 ls -l "$ROOT"/dist/*.deb

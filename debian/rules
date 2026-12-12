@@ -8,4 +8,5 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	desktop-file-validate data/io.github.miminashi.LxdeSoftware.desktop
+	appstreamcli validate --no-net data/io.github.miminashi.LxdeSoftware.metainfo.xml
 endif

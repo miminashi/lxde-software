@@ -9,6 +9,7 @@ Build-Depends: debhelper-compat (= 13),
                libappstream-dev,
                libpackagekit-glib2-dev,
                libsoup-3.0-dev,
+               appstream <!nocheck>,
                desktop-file-utils <!nocheck>
 Standards-Version: 4.7.2
 Rules-Requires-Root: no
