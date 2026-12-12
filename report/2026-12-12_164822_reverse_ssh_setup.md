@@ -182,4 +182,4 @@ ssh -o StrictHostKeyChecking=accept-new <実機のユーザー名>@lxde-real
 ## 参照した過去のレポート
 
 - [インストール直後でも一覧とアイコンが出るようにする](2026-12-12_143551_catalog_bootstrap.md)（今回の調査のきっかけになった、アイコンが歯車になる問題の対策）
-- [Debian パッケージの作成](2026-12-12_125441_debian_package.md)
+- [Debian 向け deb パッケージの作成レポート](2026-12-12_125441_debian_package.md)
