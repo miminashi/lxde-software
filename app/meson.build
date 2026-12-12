@@ -9,5 +9,6 @@ executable('lxde-software',
   'ls-net.c',
   'ls-swcatalog.c',
   'ls-window.c',
+  c_args : ['-DG_LOG_DOMAIN="lxde-software"'],
   dependencies : [gtk, appstream, packagekit, libsoup],
   install : true)

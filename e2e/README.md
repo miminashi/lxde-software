@@ -93,6 +93,24 @@ def test_search(run_app):
 - AppStream カタログ (DEP-11) はイメージビルド時の `apt-get update` で取得済み
 - インストール操作はコンテナ内にのみ反映される。`./e2e/dev.sh down && ./e2e/dev.sh up` でクリーンな状態に戻る
 
+## 素の Debian からの E2E (`e2e/clean/`)
+
+開発用の環境 (上記) は、appstream・apt-config-icons・packagekit を入れ、アプリ情報も取得済みの状態から始まる。
+インストール直後の問題を確かめるため、別のイメージ `lxde-clean` で「インストーラーで LXDE を選んだだけの Debian」
+に deb を入れるところから試す。
+
+```bash
+./e2e/clean/run.sh                    # すべてのシナリオ (e2e/clean/tests/test_*.py)
+./e2e/clean/run.sh fresh_install      # シナリオを指定
+KEEP=1 ./e2e/clean/run.sh fresh_install   # 終わってもコンテナ (lxde-clean-<シナリオ>) を残す
+REBUILD=1 ./e2e/clean/run.sh          # イメージを作り直す
+```
+
+- シナリオごとに新しいコンテナを作る (システムの状態を変えるため)。deb は `dist/` の最新を使う。アプリの変更を試すときは先に `packaging/build-deb.sh` で作り直す
+- イメージ: `task-lxde-desktop` を Recommends つきで入れ、apt のソースはインストーラーが書く形 (main non-free-firmware、deb-src、security、updates)。packagekit・appstream・apt-config-icons は入っていない
+- アプリは `LS_DEBUG=1` で起動する。ログは `artifacts/clean/logs/lxde-software.log`、スクリーンショットは `artifacts/clean/shots/`
+- 実機と違う点: systemd・logind がない (lxpolkit は無効、PackageKit は `polkit/50-dev-packagekit.rules` で許可)。lightdm は動かさず、start.sh で LXDE を直接起動する
+
 ## 注意
 
 - **x11vnc は認証なし**で、noVNC は既定で `0.0.0.0:6080` に公開している。同じネットワークに届く人なら誰でもデスクトップを操作でき、コンテナ内では sudo も使える (`/work` 経由でプロジェクトのファイルも書き換えられる)。信頼できないネットワークにつながる場合は `NOVNC_BIND=127.0.0.1` にすること

@@ -641,8 +641,20 @@ bootstrap_reload_cb (GObject *source, GAsyncResult *res, gpointer user_data)
   LsWindow *self = LS_WINDOW (user_data);
   g_autoptr(GError) error = NULL;
 
-  if (!ls_catalog_load_finish (LS_CATALOG (source), res, &error))
+  if (!ls_catalog_load_finish (LS_CATALOG (source), res, &error)) {
     show_error (self, "アプリカタログの読み込みに失敗しました", error);
+  } else {
+    guint with_cached = 0, missing = 0;
+
+    ls_swcatalog_log_state ();
+    ls_catalog_count_icons (self->catalog, &with_cached, &missing);
+    if (ls_swcatalog_icons_missing (with_cached, missing)) {
+      g_autoptr(GError) icon_error =
+        g_error_new (G_IO_ERROR, G_IO_ERROR_NOT_FOUND,
+                     "%u 件中 %u 件のアイコンが見つかりません", with_cached, missing);
+      show_error (self, "アプリのアイコンを取得できませんでした", icon_error);
+    }
+  }
   finish_startup (self);
   g_object_unref (self);
 }
@@ -657,7 +669,7 @@ bootstrap_refresh_cb (GObject *source, GAsyncResult *res, gpointer user_data)
     show_error (self, "アプリ情報を取得できませんでした", error);
     finish_startup (self);
   } else {
-    g_debug ("swcatalog: refreshed, reloading the catalog");
+    g_debug ("swcatalog: PackageKit refresh succeeded, reloading the catalog");
     gtk_label_set_text (GTK_LABEL (self->loading_label), "アプリカタログを読み込み中…");
     gtk_widget_hide (self->loading_progress);
     ls_catalog_reload_async (self->catalog, NULL, bootstrap_reload_cb, g_object_ref (self));
@@ -688,10 +700,17 @@ startup_step_done (LsWindow *self)
 {
   if (--self->startup_pending > 0)
     return;
-  if (self->catalog_loaded && ls_swcatalog_needs_refresh ())
-    start_bootstrap (self);
-  else
-    finish_startup (self);
+  if (self->catalog_loaded) {
+    guint with_cached = 0, missing = 0;
+
+    ls_swcatalog_log_state ();
+    ls_catalog_count_icons (self->catalog, &with_cached, &missing);
+    if (ls_swcatalog_needs_refresh (with_cached, missing)) {
+      start_bootstrap (self);
+      return;
+    }
+  }
+  finish_startup (self);
 }
 
 static void

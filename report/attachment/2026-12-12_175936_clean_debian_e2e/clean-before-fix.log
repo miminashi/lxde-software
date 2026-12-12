@@ -1,0 +1,125 @@
+=== fresh_install
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /work/e2e/clean
+configfile: pytest.ini
+plugins: typeguard-4.4.2
+collecting ... collected 1 item
+
+tests/test_fresh_install.py::test_fresh_install ready
+FAILED
+
+=================================== FAILURES ===================================
+______________________________ test_fresh_install ______________________________
+
+launch = <function launch.<locals>._launch at 0x778f82cd1300>
+
+    def test_fresh_install(launch):
+        assert not pkg_installed("appstream")
+        apt_install(deb_path())          # Recommends も入れる (apt の既定)
+        for p in ("lxde-software", "appstream", "apt-config-icons", "packagekit"):
+            assert pkg_installed(p), p
+        before = swcatalog_state()
+        assert before["yaml"] == 0, before   # まだ DEP-11 を取得していない
+    
+        app = launch()
+        e2e.find(app, role="label", name="アプリ情報を取得しています…", showing=True, timeout=60)
+        wait_ready(app)
+        after = swcatalog_state()
+>       assert after["yaml"] > 0 and after["icons"], after
+E       AssertionError: {'icons': {}, 'yaml': 2}
+E       assert (2 > 0 and {})
+
+tests/test_fresh_install.py:18: AssertionError
+---------------------------------- screenshot ----------------------------------
+/work/e2e/artifacts/clean/shots/FAIL-clean-test_fresh_install-20261212-084128.png
+----------------------------- app log (swcatalog) ------------------------------
+
+=========================== short test summary info ============================
+FAILED tests/test_fresh_install.py::test_fresh_install - AssertionError: {'ic...
+============================== 1 failed in 44.72s ==============================
+=== manual_apt_update
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /work/e2e/clean
+configfile: pytest.ini
+plugins: typeguard-4.4.2
+collecting ... collected 1 item
+
+tests/test_manual_apt_update.py::test_manual_apt_update ready
+PASSED
+
+============================== 1 passed in 57.85s ==============================
+=== upgrade_running_packagekitd
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /work/e2e/clean
+configfile: pytest.ini
+plugins: typeguard-4.4.2
+collecting ... collected 1 item
+
+tests/test_upgrade_running_packagekitd.py::test_upgrade_running_packagekitd ready
+packagekitd: 843 -> 843
+swcatalog: {'yaml': 2, 'icons': {}}
+FAILED
+
+=================================== FAILURES ===================================
+_______________________ test_upgrade_running_packagekitd _______________________
+
+launch = <function launch.<locals>._launch at 0x764597f6d300>
+
+    def test_upgrade_running_packagekitd(launch):
+        # 旧版の状態: appstream と packagekit はあるが、apt-config-icons はない
+        apt_install("--no-install-recommends", "appstream", "packagekit", "packagekit-tools")
+        r = sh("pkcon", "-y", "refresh", "force")
+        assert r.returncode == 0, r.stdout + r.stderr
+        old = swcatalog_state()
+        assert old["yaml"] > 0 and not old["icons"], old
+        pid = packagekitd_pid()
+        assert pid, "packagekitd が動いていない"
+    
+        # packagekitd が動いたまま、新しい deb を入れる (apt-config-icons が入る)
+        apt_install(deb_path())
+        print("packagekitd:", pid, "->", packagekitd_pid())
+    
+        app = launch()
+        wait_ready(app)
+        print("swcatalog:", swcatalog_state())
+>       assert_icons_cached(app)
+
+tests/test_upgrade_running_packagekitd.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+app = <Atspi.Accessible object at 0x7645978b2e40 (AtspiAccessible at 0x24e5a30)>
+
+    def assert_icons_cached(app):
+        """「ゲーム」カテゴリの一覧の先頭のアプリが、DEP-11 のアイコン (cached) で表示されている。"""
+        e2e.click(tab(app, "探す"))
+        e2e.click(button(app, "ゲーム"))
+        e2e.find(app, role="label", name="ゲーム", showing=True, timeout=10)
+        rows = e2e.wait_until(lambda: e2e.find_all(app, role="list item", showing=True) or None, 30)
+        assert rows, "ゲームの一覧が空\n" + e2e.dump(app)
+        rows = rows[:8]
+        sources = [icon_source(r) for r in rows]
+        e2e.screenshot("clean-games")
+>       assert sources.count("cached") >= len(sources) * 0.8, \
+            f"アイコンの取得元: {sources}\nswcatalog: {swcatalog_state()}"
+E       AssertionError: アイコンの取得元: ['generic', 'generic', 'generic', 'generic', 'generic', 'generic', 'generic', 'generic']
+E         swcatalog: {'yaml': 2, 'icons': {}}
+E       assert 0 >= (8 * 0.8)
+E        +  where 0 = <built-in method count of list object at 0x7645978b28c0>('cached')
+E        +    where <built-in method count of list object at 0x7645978b28c0> = ['generic', 'generic', 'generic', 'generic', 'generic', 'generic', ...].count
+E        +  and   8 = len(['generic', 'generic', 'generic', 'generic', 'generic', 'generic', ...])
+
+tests/conftest.py:85: AssertionError
+---------------------------------- screenshot ----------------------------------
+/work/e2e/artifacts/clean/shots/FAIL-clean-test_upgrade_running_packagekitd-20261212-084355.png
+----------------------------- app log (swcatalog) ------------------------------
+
+=========================== short test summary info ============================
+FAILED tests/test_upgrade_running_packagekitd.py::test_upgrade_running_packagekitd
+========================= 1 failed in 71.23s (0:01:11) =========================
+=== 結果
+FAIL fresh_install
+PASS manual_apt_update
+FAIL upgrade_running_packagekitd

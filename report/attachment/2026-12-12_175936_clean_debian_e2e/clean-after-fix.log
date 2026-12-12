@@ -1,0 +1,42 @@
+=== fresh_install
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /work/e2e/clean
+configfile: pytest.ini
+plugins: typeguard-4.4.2
+collecting ... collected 1 item
+
+tests/test_fresh_install.py::test_fresh_install ready
+PASSED
+
+========================= 1 passed in 60.36s (0:01:00) =========================
+=== manual_apt_update
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /work/e2e/clean
+configfile: pytest.ini
+plugins: typeguard-4.4.2
+collecting ... collected 1 item
+
+tests/test_manual_apt_update.py::test_manual_apt_update ready
+PASSED
+
+============================== 1 passed in 53.31s ==============================
+=== upgrade_running_packagekitd
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.5, pluggy-1.5.0 -- /usr/bin/python3
+rootdir: /work/e2e/clean
+configfile: pytest.ini
+plugins: typeguard-4.4.2
+collecting ... collected 1 item
+
+tests/test_upgrade_running_packagekitd.py::test_upgrade_running_packagekitd ready
+packagekitd: 843 -> 843
+swcatalog: {'yaml': 2, 'icons': {'/var/lib/swcatalog/icons/debian-trixie-non-free-firmware/64x64': 0, '/var/lib/swcatalog/icons/debian-trixie-non-free-firmware/48x48': 0, '/var/lib/swcatalog/icons/debian-trixie-non-free-firmware/128x128': 0, '/var/lib/swcatalog/icons/debian-trixie-main/64x64': 2104, '/var/lib/swcatalog/icons/debian-trixie-main/48x48': 1586, '/var/lib/swcatalog/icons/debian-trixie-main/128x128': 1429}}
+PASSED
+
+========================= 1 passed in 77.83s (0:01:17) =========================
+=== 結果
+PASS fresh_install
+PASS manual_apt_update
+PASS upgrade_running_packagekitd

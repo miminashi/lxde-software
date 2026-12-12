@@ -47,6 +47,7 @@ gboolean   ls_backend_remove_finish           (LsBackend           *self,
                                                GError             **error);
 
 /* 更新: 一覧は PkPackage の GPtrArray */
+/* キャッシュの更新 (apt update 相当)。apt の設定を読み直させるため、先に packagekitd に終了を依頼する */
 void       ls_backend_refresh_cache_async     (LsBackend           *self,
                                                LsProgressFunc       progress,
                                                gpointer             progress_data,

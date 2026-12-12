@@ -376,6 +376,101 @@ refresh_cache_cb (GObject *source, GAsyncResult *res, gpointer user_data)
     g_task_return_boolean (task, TRUE);
 }
 
+static void
+start_refresh_cache (GTask *task)
+{
+  LsBackend *self = g_task_get_source_object (task);
+  OpData *op = g_task_get_task_data (task);
+
+  pk_client_refresh_cache_async (PK_CLIENT (self->task), FALSE,
+                                 NULL, progress_cb, op,
+                                 refresh_cache_cb, task);
+}
+
+/* packagekitd は起動時に読んだ apt の設定を使い続ける。lxde-software の deb を入れる途中で
+ * (dpkg のフックから) 起動した packagekitd は、後から入った apt-config-icons の設定
+ * (/etc/apt/apt.conf.d/60icons) を知らず、キャッシュを更新してもアイコンを取得しない。
+ * そこで更新の前に終了を依頼し (SuggestDaemonQuit)、終わるのを待ってから更新する。
+ * 次の呼び出しで、設定を読み直した packagekitd が起動する。
+ * 直前の処理 (起動時のインストール済み一覧の取得など) が残っていると、依頼は後回しにされて
+ * 終了まで 10 秒ほどかかる。1 秒ごとに依頼し直すと数秒で終わる。 */
+#define DAEMON_QUIT_TIMEOUT 20
+
+typedef struct {
+  GTask     *task;
+  PkControl *control;
+  guint      watch_id;
+  guint      timeout_id;
+  guint      retry_id;
+} RestartData;
+
+static void
+restart_finish (RestartData *rd)
+{
+  GTask *task = rd->task;
+
+  if (rd->watch_id != 0)
+    g_bus_unwatch_name (rd->watch_id);
+  if (rd->timeout_id != 0)
+    g_source_remove (rd->timeout_id);
+  if (rd->retry_id != 0)
+    g_source_remove (rd->retry_id);
+  g_object_unref (rd->control);
+  g_free (rd);
+  start_refresh_cache (task);
+}
+
+static void
+daemon_vanished_cb (GDBusConnection *connection, const gchar *name, gpointer user_data)
+{
+  g_debug ("packagekit: daemon is not running, refreshing with a fresh daemon");
+  restart_finish (user_data);
+}
+
+static gboolean
+daemon_quit_timeout_cb (gpointer user_data)
+{
+  RestartData *rd = user_data;
+
+  g_debug ("packagekit: daemon did not quit within %d s, refreshing anyway", DAEMON_QUIT_TIMEOUT);
+  rd->timeout_id = 0;
+  restart_finish (rd);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+retry_quit_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  pk_control_suggest_daemon_quit_finish (PK_CONTROL (source), res, NULL);
+}
+
+static gboolean
+retry_quit_tick_cb (gpointer user_data)
+{
+  RestartData *rd = user_data;
+
+  pk_control_suggest_daemon_quit_async (rd->control, NULL, retry_quit_cb, NULL);
+  return G_SOURCE_CONTINUE;
+}
+
+static void
+suggest_quit_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  RestartData *rd = user_data;
+  g_autoptr(GError) error = NULL;
+
+  if (!pk_control_suggest_daemon_quit_finish (PK_CONTROL (source), res, &error)) {
+    g_debug ("packagekit: SuggestDaemonQuit failed: %s", error->message);
+    restart_finish (rd);
+    return;
+  }
+  rd->timeout_id = g_timeout_add_seconds (DAEMON_QUIT_TIMEOUT, daemon_quit_timeout_cb, rd);
+  rd->retry_id = g_timeout_add_seconds (1, retry_quit_tick_cb, rd);
+  rd->watch_id = g_bus_watch_name (G_BUS_TYPE_SYSTEM, "org.freedesktop.PackageKit",
+                                   G_BUS_NAME_WATCHER_FLAGS_NONE,
+                                   NULL, daemon_vanished_cb, rd, NULL);
+}
+
 void
 ls_backend_refresh_cache_async (LsBackend *self,
                                 LsProgressFunc progress, gpointer progress_data,
@@ -383,11 +478,12 @@ ls_backend_refresh_cache_async (LsBackend *self,
 {
   GTask *task = g_task_new (self, NULL, callback, user_data);
   OpData *op = op_data_new (NULL, progress, progress_data);
+  RestartData *rd = g_new0 (RestartData, 1);
 
   g_task_set_task_data (task, op, (GDestroyNotify) op_data_free);
-  pk_client_refresh_cache_async (PK_CLIENT (self->task), FALSE,
-                                 NULL, progress_cb, op,
-                                 refresh_cache_cb, task);
+  rd->task = task;
+  rd->control = pk_control_new ();
+  pk_control_suggest_daemon_quit_async (rd->control, NULL, suggest_quit_cb, rd);
 }
 
 gboolean

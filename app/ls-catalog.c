@@ -5,6 +5,7 @@
  * libappstream の AsPool のキャッシュと検索をそのまま使う。
  */
 #include "ls-catalog.h"
+#include "ls-swcatalog.h"
 
 struct _LsCatalog {
   GObject  parent_instance;
@@ -169,4 +170,57 @@ ls_catalog_all_apps (LsCatalog *self)
     as_pool_get_components_by_kind (self->pool, AS_COMPONENT_KIND_DESKTOP_APP);
 
   return filter_box (box);
+}
+
+void
+ls_catalog_count_icons (LsCatalog *self, guint *with_cached, guint *missing)
+{
+  g_autoptr(AsComponentBox) box =
+    as_pool_get_components_by_kind (self->pool, AS_COMPONENT_KIND_DESKTOP_APP);
+  guint n_apps = 0, n_cached = 0, n_missing = 0;
+
+  /* 起動時に呼ぶので、filter_box() の並べ替えは省く */
+  for (guint i = 0; box != NULL && i < as_component_box_len (box); i++) {
+    AsComponent *cpt = as_component_box_index (box, i);
+    GPtrArray *icons;
+    gboolean has_cached = FALSE, found = FALSE;
+    g_autofree gchar *reason = NULL;
+
+    if (ls_component_get_pkgname (cpt) == NULL)
+      continue;
+    n_apps++;
+    icons = as_component_get_icons (cpt);
+    for (guint j = 0; icons != NULL && j < icons->len && !found; j++) {
+      AsIcon *icon = g_ptr_array_index (icons, j);
+      AsIconKind kind = as_icon_get_kind (icon);
+      g_autofree gchar *path = NULL;
+
+      /* DEP-11 はアイコンのファイルを cached と remote (URL) の両方で載せる。
+       * libappstream はファイルが見つからない cached を読み込み時に捨てるので、
+       * remote だけが残っていれば「ファイルがない」ことになる */
+      if (kind == AS_ICON_KIND_REMOTE) {
+        has_cached = TRUE;
+        continue;
+      }
+      if (kind != AS_ICON_KIND_CACHED)
+        continue;
+      has_cached = TRUE;
+      path = ls_swcatalog_resolve_icon (icon, reason == NULL ? &reason : NULL);
+      found = path != NULL;
+    }
+    if (has_cached && !found && reason == NULL)
+      reason = g_strdup ("cached アイコンがない (libappstream がファイルを見つけられなかった)");
+    if (!has_cached)
+      continue;
+    n_cached++;
+    if (!found) {
+      if (n_missing < 5)
+        g_debug ("swcatalog: icon missing for %s: %s", as_component_get_id (cpt),
+                 reason ? reason : "?");
+      n_missing++;
+    }
+  }
+  g_debug ("swcatalog: %u apps, %u with cached icons, %u missing", n_apps, n_cached, n_missing);
+  *with_cached = n_cached;
+  *missing = n_missing;
 }

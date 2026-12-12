@@ -30,6 +30,12 @@ GPtrArray  *ls_catalog_by_category     (LsCatalog   *self,
                                         const gchar *category);
 GPtrArray  *ls_catalog_all_apps        (LsCatalog   *self);
 
+/* 表示対象のアプリのうち、カタログ (DEP-11) にアイコンのファイルがある (cached か remote の
+ * アイコンを持つ) 数 (with_cached) と、そのうち読めるアイコンのファイルがない数 (missing) を数える */
+void        ls_catalog_count_icons     (LsCatalog   *self,
+                                        guint       *with_cached,
+                                        guint       *missing);
+
 /* AsComponent の最初のパッケージ名 (なければ NULL) */
 const gchar *ls_component_get_pkgname  (AsComponent *cpt);
 

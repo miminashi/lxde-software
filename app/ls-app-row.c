@@ -1,39 +1,8 @@
 /* ls-app-row: アプリ一覧の行とアイコンの作成 */
 #include "ls-app-row.h"
+#include "ls-swcatalog.h"
 
 #include <string.h>
-
-/* AppStream の cached アイコンの置き場所 (DEP-11 / ローカル metainfo) */
-static const gchar *icon_roots[] = {
-  "/var/lib/swcatalog/icons",
-  "/var/lib/app-info/icons",
-  "/var/cache/app-info/icons",
-  "/usr/share/swcatalog/icons",
-  "/usr/share/app-info/icons",
-  NULL
-};
-
-/* <root>/<origin>/<W>x<H>[@<scale>]/<name> を探す */
-static gchar *
-find_cached_icon (const gchar *name, guint width, guint height, guint scale)
-{
-  g_autofree gchar *size_dir = scale > 1 ? g_strdup_printf ("%ux%u@%u", width, height, scale)
-                                         : g_strdup_printf ("%ux%u", width, height);
-
-  for (guint i = 0; icon_roots[i] != NULL; i++) {
-    g_autoptr(GDir) dir = g_dir_open (icon_roots[i], 0, NULL);
-    const gchar *origin;
-
-    if (dir == NULL)
-      continue;
-    while ((origin = g_dir_read_name (dir)) != NULL) {
-      g_autofree gchar *path = g_build_filename (icon_roots[i], origin, size_dir, name, NULL);
-      if (g_file_test (path, G_FILE_TEST_EXISTS))
-        return g_steal_pointer (&path);
-    }
-  }
-  return NULL;
-}
 
 static GdkPixbuf *
 load_icon_file (const gchar *path, gint size)
@@ -95,6 +64,7 @@ ls_app_icon_new (AsComponent *cpt, gint size)
   GtkIconTheme *theme = gtk_icon_theme_get_default ();
   GPtrArray *icons = as_component_get_icons (cpt);
   g_autoptr(GPtrArray) files = g_ptr_array_new ();
+  g_autofree gchar *reason = NULL;
 
   if (icons == NULL)
     return image_with_source (gtk_image_new_from_icon_name ("application-x-executable",
@@ -111,30 +81,27 @@ ls_app_icon_new (AsComponent *cpt, gint size)
 
   for (guint i = 0; i < files->len; i++) {
     AsIcon *icon = g_ptr_array_index (files, i);
-    const gchar *name = as_icon_get_name (icon);
-    const gchar *filename = as_icon_get_filename (icon);
-    g_autofree gchar *path = NULL;
-    g_autoptr(GdkPixbuf) pixbuf = NULL;
+    g_autofree gchar *path = ls_swcatalog_resolve_icon (icon, reason == NULL ? &reason : NULL);
+    g_autoptr(GdkPixbuf) pixbuf = load_icon_file (path, size);
 
-    if (filename != NULL && g_path_is_absolute (filename))
-      path = g_strdup (filename);
-    else if (as_icon_get_kind (icon) == AS_ICON_KIND_CACHED && name != NULL)
-      path = find_cached_icon (name, as_icon_get_width (icon), as_icon_get_height (icon),
-                               as_icon_get_scale (icon));
-    pixbuf = load_icon_file (path, size);
     if (pixbuf != NULL)
       return image_with_source (gtk_image_new_from_pixbuf (pixbuf), size,
                                 as_icon_get_kind (icon) == AS_ICON_KIND_CACHED ? "cached" : "local");
   }
+  if (files->len > 0)
+    g_debug ("icon: %s: no cached/local icon file (%s)", as_component_get_id (cpt),
+             reason ? reason : "?");
 
   /* 2. stock アイコン (テーマのアイコン名) */
   for (guint i = 0; i < icons->len; i++) {
     AsIcon *icon = g_ptr_array_index (icons, i);
     const gchar *name = as_icon_get_name (icon);
     if (as_icon_get_kind (icon) == AS_ICON_KIND_STOCK && name != NULL &&
-        gtk_icon_theme_has_icon (theme, name))
+        gtk_icon_theme_has_icon (theme, name)) {
+      g_debug ("icon: %s: stock icon %s", as_component_get_id (cpt), name);
       return image_with_source (gtk_image_new_from_icon_name (name, GTK_ICON_SIZE_DIALOG),
                                 size, "stock");
+    }
   }
 
   /* 3. キャッシュが無い場合 (DEP-11 のアイコンを取得していない等) は、
@@ -142,11 +109,14 @@ ls_app_icon_new (AsComponent *cpt, gint size)
   for (guint i = 0; i < files->len; i++) {
     const gchar *name = as_icon_get_name (g_ptr_array_index (files, i));
     g_autofree gchar *theme_name = name ? theme_name_from (name) : NULL;
-    if (theme_name != NULL && gtk_icon_theme_has_icon (theme, theme_name))
+    if (theme_name != NULL && gtk_icon_theme_has_icon (theme, theme_name)) {
+      g_debug ("icon: %s: theme icon %s", as_component_get_id (cpt), theme_name);
       return image_with_source (gtk_image_new_from_icon_name (theme_name, GTK_ICON_SIZE_DIALOG),
                                 size, "theme");
+    }
   }
 
+  g_debug ("icon: %s: generic icon (no file, stock or theme icon)", as_component_get_id (cpt));
   return image_with_source (gtk_image_new_from_icon_name ("application-x-executable",
                                                           GTK_ICON_SIZE_DIALOG), size, "generic");
 }

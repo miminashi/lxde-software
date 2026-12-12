@@ -13,7 +13,16 @@ On Debian, screenshots are looked up in the latest catalog published at
 https://appstream.debian.org, which is cached in
 .I $XDG_CACHE_HOME/lxde-software
 and refreshed at most once a week.
+.PP
+If the AppStream catalog or the icons of the catalog are missing (for example
+right after installation), the catalog is refreshed through PackageKit at
+startup, at most once a day.
 .SH ENVIRONMENT
+.TP
+.B LS_DEBUG
+If set (and not 0), print diagnostics about the AppStream catalog, the icon
+directories, the apt DEP-11 settings and how each application icon was
+resolved.
 .TP
 .B LS_MEDIA_CATALOG_URL
 Base URL of the catalog used for screenshots
@@ -22,6 +31,9 @@ Base URL of the catalog used for screenshots
 .TP
 .I ~/.cache/lxde-software/
 Downloaded catalogs and screenshots.
+.TP
+.I ~/.cache/lxde-software/catalog-refresh-stamp
+Time of the last automatic catalog refresh. Remove it to retry immediately.
 .SH SEE ALSO
 .BR appstreamcli (1),
 .BR pkcon (1)

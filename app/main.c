@@ -19,6 +19,14 @@ main (int argc, char **argv)
 {
   g_autoptr(GtkApplication) app = NULL;
 
+  /* LS_DEBUG=1 で、カタログ・アイコンの診断などのデバッグ出力を有効にする */
+  if (g_getenv ("LS_DEBUG") != NULL && g_strcmp0 (g_getenv ("LS_DEBUG"), "0") != 0) {
+    const gchar *cur = g_getenv ("G_MESSAGES_DEBUG");
+    g_autofree gchar *val = cur != NULL && *cur != '\0'
+                            ? g_strconcat (cur, " ", G_LOG_DOMAIN, NULL) : g_strdup (G_LOG_DOMAIN);
+    g_setenv ("G_MESSAGES_DEBUG", val, TRUE);
+  }
+
   setlocale (LC_ALL, "");
   g_set_prgname ("lxde-software");
   g_set_application_name ("ソフトウェア");
