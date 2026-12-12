@@ -7,6 +7,16 @@ LXDE で使える、軽量なソフトウェアセンターです。GNOME Softwa
 - アプリの情報は AppStream から、パッケージの操作は PackageKit を通して行います。
 - Debian stable (trixie) を主な対象にしています。
 
+## スクリーンショット
+
+| カテゴリ | カテゴリ内のアプリ一覧 |
+|---|---|
+| ![カテゴリ一覧](docs/screenshots/categories.png) | ![「ゲーム」カテゴリのアプリ一覧](docs/screenshots/category-games.png) |
+
+アプリの詳細 (スクリーンショット・説明・インストール):
+
+![galculator の詳細ページ](docs/screenshots/details.png)
+
 ## インストール (Debian trixie)
 
 ### 1. deb パッケージを作る
