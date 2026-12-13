@@ -34,9 +34,17 @@ GPtrArray  *ls_catalog_search_finish   (LsCatalog           *self,
                                         GAsyncResult        *result,
                                         GError             **error);
 
-/* 以下は AsComponent の GPtrArray (名前順、パッケージ名を持つデスクトップアプリのみ) */
-GPtrArray  *ls_catalog_by_category     (LsCatalog   *self,
-                                        const gchar *category);
+/* カテゴリのアプリ (スレッドで行う)。結果は検索と同じ形で、名前順 */
+void        ls_catalog_by_category_async  (LsCatalog           *self,
+                                           const gchar         *category,
+                                           GCancellable        *cancellable,
+                                           GAsyncReadyCallback  callback,
+                                           gpointer             user_data);
+GPtrArray  *ls_catalog_by_category_finish (LsCatalog           *self,
+                                           GAsyncResult        *result,
+                                           GError             **error);
+
+/* 表示対象のすべてのアプリ (AsComponent の GPtrArray、名前順、パッケージ名を持つデスクトップアプリのみ) */
 GPtrArray  *ls_catalog_all_apps        (LsCatalog   *self);
 
 /* 表示対象のアプリのうち、カタログ (DEP-11) にアイコンのファイルがある (cached か remote の

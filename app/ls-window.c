@@ -22,6 +22,20 @@ typedef enum {
   OP_UPDATE,
 } LsOperation;
 
+/* 一覧 (GtkListBox) に、アプリの行を idle で少しずつ足す。行 1 つに数 ms かかるので、
+ * 何百行もまとめて作ると、その間は入力も描画も止まる */
+typedef struct {
+  LsWindow    *window;
+  GtkWidget   *list;
+  const gchar *what;      /* デバッグ出力用の名前 */
+  GPtrArray   *apps;      /* 行にするアプリ (AsComponent) */
+  guint        shown;     /* apps のうち行にする数 (目標) */
+  guint        rows;      /* apps のうち、実際に行にした数 */
+  gboolean     paged;     /* shown より後があれば「さらに表示」の行を置く */
+  guint        fill_id;
+  gint64       started;
+} RowFill;
+
 struct _LsWindow {
   GtkApplicationWindow  parent_instance;
 
@@ -36,16 +50,13 @@ struct _LsWindow {
   AsComponent *op_cpt;
 
   /* 探すページの一覧の内容 (再描画用) */
-  gchar       *list_category;   /* カテゴリ表示中ならその ID */
+  gchar       *list_category;   /* カテゴリ表示中 (取得中を含む) ならその ID */
   gchar       *list_search;     /* 検索結果表示中ならその文字列 */
-  GPtrArray   *search_results;  /* list_search の結果 (AsComponent、関連度順) */
-  guint        search_shown;    /* 検索結果のうち行にする数 (目標) */
-  guint        search_rows;     /* 検索結果のうち、実際に行にした数 */
-  guint        search_fill_id;  /* 行を少しずつ足す idle */
+  RowFill      explore_fill;    /* 探すページの一覧 (カテゴリ・検索結果) */
+  RowFill      installed_fill;  /* インストール済みの一覧 */
   GPtrArray   *stale_rows;      /* 隠して、idle で少しずつ消す行 */
   guint        stale_id;
-  gint64       search_fill_started;
-  GCancellable *search_cancellable;
+  GCancellable *query_cancellable; /* 実行中の検索・カテゴリの取得 (最後に始めたものだけ) */
 
   gchar       *details_return_page;
   GPtrArray   *updates;         /* PkPackage */
@@ -94,16 +105,18 @@ static const struct {
   { "Utility",     "ユーティリティ",     "applications-utilities" },
 };
 
-/* 検索結果は、この数まで行にする。残りは「さらに表示」の行で 4 倍ずつ増やす (gnome-software と同じ) */
-#define SEARCH_MAX_ROWS 50
+/* 検索結果・カテゴリの一覧は、この数まで行にする。残りは「さらに表示」の行で 4 倍ずつ増やす
+ * (検索結果は gnome-software と同じ) */
+#define LIST_PAGE_ROWS 50
 /* これより短い (バイト数) 検索語では検索しない。英字 1 文字では全件が当たるため (gnome-software と同じ)。
  * 漢字・かなは 1 文字で 3 バイトなので検索する */
 #define SEARCH_MIN_BYTES 2
-/* 検索結果の行は、idle でこの数ずつ足す。行 1 つに数 ms かかるので、まとめて作ると
+/* 一覧の行は、idle でこの数ずつ足す。行 1 つに数 ms かかるので、まとめて作ると
  * その間は入力も描画も止まる */
-#define SEARCH_ROWS_PER_CHUNK 5
+#define ROWS_PER_CHUNK 5
 
 static void refresh_lists (LsWindow *self);
+static void cancel_query (LsWindow *self);
 static void load_updates (LsWindow *self);
 
 /* ------------------------------------------------------------------------ */
@@ -152,13 +165,6 @@ append_app_rows (LsWindow *self, GtkWidget *list, GPtrArray *apps, guint start, 
   }
 }
 
-static void
-fill_app_list (LsWindow *self, GtkWidget *list, GPtrArray *apps)
-{
-  clear_list (list);
-  append_app_rows (self, list, apps, 0, apps->len);
-}
-
 /* 「さらに表示 (残り N 件)」の行 */
 static GtkWidget *
 more_row_new (guint remaining)
@@ -189,7 +195,7 @@ stale_rows_cb (gpointer user_data)
 {
   LsWindow *self = LS_WINDOW (user_data);
 
-  for (guint i = 0; i < SEARCH_ROWS_PER_CHUNK * 4 && self->stale_rows->len > 0; i++)
+  for (guint i = 0; i < ROWS_PER_CHUNK * 4 && self->stale_rows->len > 0; i++)
     g_ptr_array_remove_index (self->stale_rows, self->stale_rows->len - 1);
   if (self->stale_rows->len > 0)
     return G_SOURCE_CONTINUE;
@@ -215,56 +221,84 @@ clear_list_later (LsWindow *self, GtkWidget *list)
 }
 
 static void
-stop_search_fill (LsWindow *self)
+row_fill_stop (RowFill *fill)
 {
-  g_clear_handle_id (&self->search_fill_id, g_source_remove);
+  g_clear_handle_id (&fill->fill_id, g_source_remove);
 }
 
 static gboolean
-search_fill_cb (gpointer user_data)
+row_fill_cb (gpointer user_data)
 {
-  LsWindow *self = LS_WINDOW (user_data);
-  guint end = MIN (self->search_rows + SEARCH_ROWS_PER_CHUNK, self->search_shown);
-  guint total = self->search_results->len;
+  RowFill *fill = user_data;
+  guint end = MIN (fill->rows + ROWS_PER_CHUNK, fill->shown);
+  guint total = fill->apps->len;
 
-  append_app_rows (self, self->app_list, self->search_results, self->search_rows, end);
-  self->search_rows = end;
-  if (self->search_rows < self->search_shown)
+  append_app_rows (fill->window, fill->list, fill->apps, fill->rows, end);
+  fill->rows = end;
+  if (fill->rows < fill->shown)
     return G_SOURCE_CONTINUE;
-  if (self->search_shown < total)
-    gtk_container_add (GTK_CONTAINER (self->app_list), more_row_new (total - self->search_shown));
-  g_debug ("search: '%s' %u rows in %.0f ms", self->list_search, self->search_rows,
-           (g_get_monotonic_time () - self->search_fill_started) / 1000.0);
-  self->search_fill_id = 0;
+  if (fill->paged && fill->shown < total)
+    gtk_container_add (GTK_CONTAINER (fill->list), more_row_new (total - fill->shown));
+  g_debug ("rows: %s %u/%u rows in %.0f ms", fill->what, fill->rows, total,
+           (g_get_monotonic_time () - fill->started) / 1000.0);
+  fill->fill_id = 0;
   return G_SOURCE_REMOVE;
 }
 
-/* 検索結果を shown 件目まで行にする (足りない分を idle で少しずつ足す)。
- * 残りがあれば、足し終わったときに「さらに表示」を最後に置く */
+/* fill->apps を shown 件目まで行にする (足りない分を idle で少しずつ足す)。
+ * 残りがあれば (paged のとき)、足し終わったときに「さらに表示」を最後に置く */
 static void
-extend_search_rows (LsWindow *self, guint shown)
+row_fill_extend (RowFill *fill, guint shown)
 {
-  GList *children = gtk_container_get_children (GTK_CONTAINER (self->app_list));
+  GList *children = gtk_container_get_children (GTK_CONTAINER (fill->list));
   GList *last = g_list_last (children);
 
   if (last != NULL && g_object_get_data (G_OBJECT (last->data), "ls-more") &&
       !g_object_get_data (G_OBJECT (last->data), "ls-stale"))
     gtk_widget_destroy (last->data);
   g_list_free (children);
-  self->search_shown = MIN (shown, self->search_results->len);
-  self->search_fill_started = g_get_monotonic_time ();
-  if (self->search_fill_id == 0)
-    self->search_fill_id = g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, search_fill_cb, self, NULL);
+  fill->shown = MIN (shown, fill->apps->len);
+  fill->started = g_get_monotonic_time ();
+  if (fill->fill_id == 0)
+    fill->fill_id = g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, row_fill_cb, fill, NULL);
 }
 
-/* 一覧を空にして、検索結果を最初から行にする */
+/* 一覧を空にする (前の行は隠して、idle で消す) */
 static void
-fill_search_rows (LsWindow *self, guint shown)
+row_fill_clear (RowFill *fill)
 {
-  stop_search_fill (self);
-  clear_list_later (self, self->app_list);
-  self->search_rows = 0;
-  extend_search_rows (self, shown);
+  row_fill_stop (fill);
+  clear_list_later (fill->window, fill->list);
+  fill->rows = 0;
+}
+
+/* 一覧を空にして、apps (NULL なら手元の apps) を最初から shown 件目まで行にする */
+static void
+row_fill_set (RowFill *fill, GPtrArray *apps, guint shown)
+{
+  row_fill_clear (fill);
+  if (apps != NULL) {
+    g_clear_pointer (&fill->apps, g_ptr_array_unref);
+    fill->apps = g_ptr_array_ref (apps);
+  }
+  if (fill->apps != NULL)
+    row_fill_extend (fill, shown);
+}
+
+static void
+row_fill_init (RowFill *fill, LsWindow *self, GtkWidget *list, const gchar *what, gboolean paged)
+{
+  fill->window = self;
+  fill->list = list;
+  fill->what = what;
+  fill->paged = paged;
+}
+
+static void
+row_fill_dispose (RowFill *fill)
+{
+  row_fill_stop (fill);
+  g_clear_pointer (&fill->apps, g_ptr_array_unref);
 }
 
 static GtkWidget *
@@ -319,7 +353,8 @@ show_categories (LsWindow *self)
 {
   g_clear_pointer (&self->list_category, g_free);
   g_clear_pointer (&self->list_search, g_free);
-  stop_search_fill (self);
+  cancel_query (self);
+  row_fill_stop (&self->explore_fill);
   gtk_stack_set_visible_child_name (GTK_STACK (self->explore_stack), "categories");
   update_back_button (self);
 }
@@ -354,6 +389,7 @@ main_page_changed_cb (GtkStack *stack, GParamSpec *pspec, LsWindow *self)
 /* 探す: カテゴリ・検索                                                     */
 /* ------------------------------------------------------------------------ */
 
+/* 探すページの一覧を見せる。n_apps が 0 なら「見つかりませんでした」を出す */
 static void
 show_list_page (LsWindow *self, const gchar *title, guint n_apps)
 {
@@ -364,22 +400,13 @@ show_list_page (LsWindow *self, const gchar *title, guint n_apps)
   update_back_button (self);
 }
 
-static void
-show_category (LsWindow *self, const gchar *id)
+static const gchar *
+category_label (const gchar *id)
 {
-  g_autoptr(GPtrArray) apps = ls_catalog_by_category (self->catalog, id);
-  const gchar *label = id;
-
   for (guint i = 0; i < G_N_ELEMENTS (categories); i++)
     if (g_strcmp0 (categories[i].id, id) == 0)
-      label = categories[i].label;
-
-  g_free (self->list_category);
-  self->list_category = g_strdup (id);
-  g_clear_pointer (&self->list_search, g_free);
-  stop_search_fill (self);
-  fill_app_list (self, self->app_list, apps);
-  show_list_page (self, label, apps->len);
+      return categories[i].label;
+  return id;
 }
 
 static gchar *
@@ -389,77 +416,135 @@ search_entry_text (LsWindow *self)
 }
 
 static void
-cancel_search (LsWindow *self)
+cancel_query (LsWindow *self)
 {
-  g_cancellable_cancel (self->search_cancellable);
-  g_clear_object (&self->search_cancellable);
+  g_cancellable_cancel (self->query_cancellable);
+  g_clear_object (&self->query_cancellable);
 }
 
+/* 検索・カテゴリの取得 (スレッド) の結果を受け取るまでのデータ */
 typedef struct {
   LsWindow *self;
-  gchar    *text;
+  gchar    *text;     /* 検索語かカテゴリ ID */
   gint64    started;
-} SearchData;
+} QueryData;
+
+static QueryData *
+query_data_new (LsWindow *self, const gchar *text)
+{
+  QueryData *data = g_new0 (QueryData, 1);
+
+  data->self = g_object_ref (self);
+  data->text = g_strdup (text);
+  data->started = g_get_monotonic_time ();
+  return data;
+}
 
 static void
-search_data_free (SearchData *data)
+query_data_free (QueryData *data)
 {
   g_object_unref (data->self);
   g_free (data->text);
   g_free (data);
 }
 
+/* 新しい取得を始める。前の取得は取り消す (結果を使うのは最後に始めたものだけ) */
+static GCancellable *
+start_query (LsWindow *self)
+{
+  cancel_query (self);
+  self->query_cancellable = g_cancellable_new ();
+  return self->query_cancellable;
+}
+
+/* 取得の結果を受け取ったときの共通の処理。使わない結果なら FALSE */
+static gboolean
+query_result_usable (LsWindow *self, GPtrArray *apps, const GError *error)
+{
+  if (apps == NULL) {
+    if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+      show_error (self, "アプリの一覧を読み込めませんでした", error);
+    return FALSE;
+  }
+  return TRUE;
+}
+
+static void
+category_done_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  QueryData *data = user_data;
+  LsWindow *self = data->self;
+  g_autoptr(GError) error = NULL;
+  g_autoptr(GPtrArray) apps = ls_catalog_by_category_finish (LS_CATALOG (source), res, &error);
+  g_autofree gchar *title = NULL;
+
+  /* 取得中に、ほかのカテゴリ・検索・カテゴリ一覧へ移っていたら捨てる */
+  if (!query_result_usable (self, apps, error) || self->list_search != NULL ||
+      g_strcmp0 (self->list_category, data->text) != 0) {
+    query_data_free (data);
+    return;
+  }
+  g_clear_object (&self->query_cancellable);
+  row_fill_set (&self->explore_fill, apps, LIST_PAGE_ROWS);
+  title = g_strdup_printf ("%s (%u 件)", category_label (data->text), apps->len);
+  show_list_page (self, title, apps->len);
+  g_debug ("category: %s %u apps in %.0f ms", data->text, apps->len,
+           (g_get_monotonic_time () - data->started) / 1000.0);
+  query_data_free (data);
+}
+
+/* カテゴリの一覧を出す。押してすぐにページを移し (前の行は消す)、行は取得できてから足す */
+static void
+show_category (LsWindow *self, const gchar *id)
+{
+  g_free (self->list_category);
+  self->list_category = g_strdup (id);
+  g_clear_pointer (&self->list_search, g_free);
+  row_fill_clear (&self->explore_fill);
+  g_clear_pointer (&self->explore_fill.apps, g_ptr_array_unref);
+  show_list_page (self, category_label (id), 1);
+  ls_catalog_by_category_async (self->catalog, id, start_query (self), category_done_cb,
+                                query_data_new (self, id));
+}
+
 static void
 search_done_cb (GObject *source, GAsyncResult *res, gpointer user_data)
 {
-  SearchData *data = user_data;
+  QueryData *data = user_data;
   LsWindow *self = data->self;
   g_autoptr(GError) error = NULL;
   g_autoptr(GPtrArray) apps = ls_catalog_search_finish (LS_CATALOG (source), res, &error);
   g_autofree gchar *current = NULL;
   g_autofree gchar *title = NULL;
-  gint64 searched;
 
-  if (apps == NULL) {
-    if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
-      show_error (self, "検索に失敗しました", error);
-    search_data_free (data);
+  if (!query_result_usable (self, apps, error)) {
+    query_data_free (data);
     return;
   }
   /* 結果が返るまでに入力が変わっていたら捨てる (新しい検索が走っている) */
   current = search_entry_text (self);
   if (g_strcmp0 (current, data->text) != 0) {
-    search_data_free (data);
+    query_data_free (data);
     return;
   }
-  g_clear_object (&self->search_cancellable);
-  searched = g_get_monotonic_time ();
+  g_clear_object (&self->query_cancellable);
 
   g_free (self->list_search);
   self->list_search = g_strdup (data->text);
   g_clear_pointer (&self->list_category, g_free);
-  g_clear_pointer (&self->search_results, g_ptr_array_unref);
-  self->search_results = g_steal_pointer (&apps);
-  fill_search_rows (self, SEARCH_MAX_ROWS);
-  title = g_strdup_printf ("「%s」の検索結果 (%u 件)", data->text, self->search_results->len);
-  show_list_page (self, title, self->search_results->len);
-  g_debug ("search: '%s' %u results in %.0f ms (clear %.0f ms)", data->text,
-           self->search_results->len, (searched - data->started) / 1000.0,
-           (g_get_monotonic_time () - searched) / 1000.0);
-  search_data_free (data);
+  row_fill_set (&self->explore_fill, apps, LIST_PAGE_ROWS);
+  title = g_strdup_printf ("「%s」の検索結果 (%u 件)", data->text, apps->len);
+  show_list_page (self, title, apps->len);
+  g_debug ("search: '%s' %u results in %.0f ms", data->text, apps->len,
+           (g_get_monotonic_time () - data->started) / 1000.0);
+  query_data_free (data);
 }
 
 static void
 start_search (LsWindow *self, const gchar *text)
 {
-  SearchData *data = g_new0 (SearchData, 1);
-
-  cancel_search (self);
-  self->search_cancellable = g_cancellable_new ();
-  data->self = g_object_ref (self);
-  data->text = g_strdup (text);
-  data->started = g_get_monotonic_time ();
-  ls_catalog_search_async (self->catalog, text, self->search_cancellable, search_done_cb, data);
+  ls_catalog_search_async (self->catalog, text, start_query (self), search_done_cb,
+                           query_data_new (self, text));
 }
 
 static void
@@ -475,17 +560,16 @@ search_changed_cb (GtkSearchEntry *entry, LsWindow *self)
 
   if (!self->catalog_loaded)
     return;
+  /* 検索語が空・短すぎるときは、新しく検索しない。実行中の検索は取り消さないが、
+   * 結果が返ったときに検索語が変わっているので捨てられる (取得中のカテゴリは生かす) */
   if (text[0] == '\0') {
-    cancel_search (self);
     if (self->list_search != NULL)
       show_categories (self);
     return;
   }
   /* 短すぎる検索語では検索しない。表示はそのまま (前の検索結果やカテゴリ) */
-  if (strlen (text) < SEARCH_MIN_BYTES) {
-    cancel_search (self);
+  if (strlen (text) < SEARCH_MIN_BYTES)
     return;
-  }
   start_search (self, text);
 }
 
@@ -537,8 +621,8 @@ row_activated_cb (GtkListBox *list, GtkListBoxRow *row, LsWindow *self)
 {
   AsComponent *cpt = ls_app_row_get_component (row);
 
-  if (g_object_get_data (G_OBJECT (row), "ls-more") && self->search_results != NULL) {
-    extend_search_rows (self, self->search_shown * 4);
+  if (g_object_get_data (G_OBJECT (row), "ls-more") && self->explore_fill.apps != NULL) {
+    row_fill_extend (&self->explore_fill, self->explore_fill.shown * 4);
     return;
   }
   if (cpt != NULL)
@@ -635,17 +719,18 @@ static void
 refresh_installed_page (LsWindow *self)
 {
   g_autoptr(GPtrArray) all = ls_catalog_all_apps (self->catalog);
-  g_autoptr(GPtrArray) installed = g_ptr_array_new ();
+  /* 行は後から idle で作るので、要素の ref を持つ */
+  g_autoptr(GPtrArray) installed = g_ptr_array_new_with_free_func (g_object_unref);
   g_autofree gchar *title = NULL;
 
   for (guint i = 0; i < all->len; i++) {
     AsComponent *cpt = g_ptr_array_index (all, i);
     if (cpt_is_installed (self, cpt))
-      g_ptr_array_add (installed, cpt);
+      g_ptr_array_add (installed, g_object_ref (cpt));
   }
   title = g_strdup_printf ("インストール済みのアプリ (%u 件)", installed->len);
   set_title_markup (self->installed_title, title);
-  fill_app_list (self, self->installed_list, installed);
+  row_fill_set (&self->installed_fill, installed, installed->len);
 }
 
 /* カタログやインストール状態が変わったときに、各一覧を作り直す */
@@ -655,14 +740,10 @@ refresh_lists (LsWindow *self)
   if (!self->catalog_loaded)
     return;
   refresh_installed_page (self);
-  if (self->list_category != NULL) {
-    g_autofree gchar *id = g_strdup (self->list_category);
-    g_autoptr(GPtrArray) apps = ls_catalog_by_category (self->catalog, id);
-    fill_app_list (self, self->app_list, apps);
-  } else if (self->list_search != NULL && self->search_results != NULL) {
-    /* インストール状態の表示だけを直すので、検索し直さずに手元の結果から作り直す */
-    fill_search_rows (self, self->search_shown);
-  }
+  /* インストール状態の表示だけを直すので、取得し直さずに手元の結果から作り直す。
+   * カテゴリの取得中 (apps がない) なら、届いたときに新しい状態で作られる */
+  if ((self->list_category != NULL || self->list_search != NULL) && self->explore_fill.apps != NULL)
+    row_fill_set (&self->explore_fill, NULL, self->explore_fill.shown);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1109,11 +1190,11 @@ ls_window_dispose (GObject *object)
   g_clear_pointer (&self->updates, g_ptr_array_unref);
   g_clear_pointer (&self->list_category, g_free);
   g_clear_pointer (&self->list_search, g_free);
-  cancel_search (self);
-  stop_search_fill (self);
+  cancel_query (self);
+  row_fill_dispose (&self->explore_fill);
+  row_fill_dispose (&self->installed_fill);
   g_clear_handle_id (&self->stale_id, g_source_remove);
   g_clear_pointer (&self->stale_rows, g_ptr_array_unref);
-  g_clear_pointer (&self->search_results, g_ptr_array_unref);
   g_clear_pointer (&self->details_return_page, g_free);
   G_OBJECT_CLASS (ls_window_parent_class)->dispose (object);
 }
@@ -1180,6 +1261,8 @@ ls_window_init (LsWindow *self)
   gtk_stack_add_named (GTK_STACK (self->main_stack), build_loading (self), "loading");
   gtk_stack_add_titled (GTK_STACK (self->main_stack), build_explore (self), "explore", "探す");
   gtk_stack_add_titled (GTK_STACK (self->main_stack), build_installed (self), "installed", "インストール済み");
+  row_fill_init (&self->explore_fill, self, self->app_list, "explore", TRUE);
+  row_fill_init (&self->installed_fill, self, self->installed_list, "installed", FALSE);
   gtk_stack_add_titled (GTK_STACK (self->main_stack), build_updates (self), "updates", "更新");
 
   self->details = ls_details_new ();

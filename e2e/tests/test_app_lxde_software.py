@@ -229,6 +229,45 @@ def test_category_list(app):
     button(app, "ユーティリティ")
 
 
+# 件数の多いカテゴリ (Debian のカタログで 50 件を超える)
+BIG_CATEGORIES = ("ゲーム", "ユーティリティ", "開発")
+
+
+def test_category_responsive(app):
+    """件数の多いカテゴリを押しても、アプリが固まらない (取得はスレッド、行は少しずつ足す)。"""
+    e2e.click(tab(app, "探す"))
+    search = e2e.find(app, role="text", name="検索")
+    worst = {}
+    for name in BIG_CATEGORIES:
+        go_back_to_categories(app)
+        e2e.click(button(app, name))
+        worst[name] = probe_latency(search, 2.0)
+        e2e.find(app, role="label", name_re=rf"{name} \(\d+ 件\)", showing=True, timeout=15)
+    print("category latency (s):", {k: round(v, 3) for k, v in worst.items()})
+    e2e.screenshot("ls-category-big")
+    go_back_to_categories(app)
+    assert max(worst.values()) < 0.5, f"カテゴリを押すと固まる: {worst}"
+
+
+def test_category_more_rows(app):
+    """件数の多いカテゴリは 50 件まで行にし、「さらに表示」で増やせる。"""
+    e2e.click(tab(app, "探す"))
+    go_back_to_categories(app)
+    e2e.click(button(app, "ゲーム"))
+    title = e2e.find(app, role="label", name_re=r"ゲーム \(\d+ 件\)", showing=True, timeout=15)
+    total = int(title.name.split("(")[1].split()[0])
+    assert total > 50, title.name
+    rows = e2e.wait_until(lambda: (r := app_list_rows(app)) and len(r) == 51 and r, 10)
+    assert rows, f"行の数が 51 (50 + さらに表示) でない: {len(app_list_rows(app))}"
+    assert rows[-1].name == f"さらに表示 (残り {total - 50} 件)", rows[-1].name
+    e2e.focus(rows[-1])
+    e2e.key("Return")
+    expect = min(200, total) + (1 if total > 200 else 0)
+    assert e2e.wait_until(lambda: len(app_list_rows(app)) == expect, 15), \
+        f"さらに表示で増えない: {len(app_list_rows(app))} (期待 {expect})"
+    go_back_to_categories(app)
+
+
 def test_search(app):
     e2e.click(tab(app, "探す"))
     e2e.set_text(e2e.find(app, role="text", name="検索"), TEST_PKG)
@@ -247,14 +286,20 @@ def typing_latencies(app, text, probe_s=1.0):
     worst = []
     for ch in text:
         e2e.type_text(ch, delay_ms=0)
-        end = time.monotonic() + probe_s
-        w = 0.0
-        while time.monotonic() < end:
-            t0 = time.monotonic()
-            e2e.get_text(search)
-            w = max(w, time.monotonic() - t0)
-            time.sleep(0.02)
-        worst.append(w)
+        worst.append(probe_latency(search, probe_s))
+    return worst
+
+
+def probe_latency(acc, seconds):
+    """seconds 秒の間 AT-SPI で acc の文字列を読み続け、読み取りにかかった最大の時間 (秒) を返す。
+    AT-SPI の応答はアプリのメインループが返すので、これが「固まっていた時間」になる。"""
+    end = time.monotonic() + seconds
+    worst = 0.0
+    while time.monotonic() < end:
+        t0 = time.monotonic()
+        e2e.get_text(acc)
+        worst = max(worst, time.monotonic() - t0)
+        time.sleep(0.02)
     return worst
 
 

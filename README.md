@@ -26,7 +26,7 @@ LXDE で使える、軽量なソフトウェアセンターです。GNOME Softwa
 [Releases](https://github.com/miminashi/lxde-software/releases/latest) から `lxde-software_<バージョン>_amd64.deb` をダウンロードします。端末からなら次のようにします。
 
 ```bash
-wget https://github.com/miminashi/lxde-software/releases/download/v0.1.1/lxde-software_0.1.1_amd64.deb
+wget https://github.com/miminashi/lxde-software/releases/download/v0.1.2/lxde-software_0.1.2_amd64.deb
 ```
 
 自分でビルドしたいときは、下の「[ソースからビルドする](#ソースからビルドする)」を参照してください。
@@ -37,7 +37,7 @@ wget https://github.com/miminashi/lxde-software/releases/download/v0.1.1/lxde-so
 
 ```bash
 sudo apt update
-sudo apt install ./lxde-software_0.1.1_amd64.deb
+sudo apt install ./lxde-software_0.1.2_amd64.deb
 ```
 
 - ファイル名の前の `./` が必要です。付けないと、apt がリポジトリからパッケージを探して失敗します。
@@ -81,7 +81,7 @@ cd lxde-software
 packaging/build-deb.sh
 ```
 
-`dist/lxde-software_0.1.1_amd64.deb` ができます。初回はビルド環境のイメージを作るので、数分かかります。lintian で error か warning が出たときや、desktop ファイル・metainfo の検証に通らないときは失敗します。
+`dist/lxde-software_0.1.2_amd64.deb` ができます。初回はビルド環境のイメージを作るので、数分かかります。lintian で error か warning が出たときや、desktop ファイル・metainfo の検証に通らないときは失敗します。
 
 ## 開発
 

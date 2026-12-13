@@ -153,21 +153,68 @@ filter_box (AsComponentBox *box)
   return filter_box_sorted (box, TRUE);
 }
 
-/* 検索は 1 回 0.3〜0.8 秒かかるので、メインループの外 (スレッド) で行う。
- * AsPool は内部の GRWLock で守られているので、別スレッドから検索してよい。
- * 再読み込み (ls_catalog_reload_async) でプールが差し替わっても、検索中のプールは ref で保つ */
+/* 検索は 1 回 0.3〜0.8 秒、カテゴリの取得と並べ替えも数百 ms かかるので、メインループの外
+ * (スレッド) で行う。AsPool は内部の GRWLock で守られているので、別スレッドから使ってよい。
+ * 再読み込み (ls_catalog_reload_async) でプールが差し替わっても、使用中のプールは ref で保つ */
+typedef enum {
+  QUERY_SEARCH,
+  QUERY_CATEGORY,
+} QueryKind;
+
+typedef struct {
+  QueryKind  kind;
+  gchar     *text;   /* 検索語かカテゴリ ID */
+  AsPool    *pool;
+} QueryData;
+
 static void
-search_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *cancellable)
+query_data_free (QueryData *data)
 {
-  AsPool *pool = g_object_get_data (G_OBJECT (task), "ls-pool");
+  g_free (data->text);
+  g_object_unref (data->pool);
+  g_free (data);
+}
+
+static void
+query_thread (GTask *task, gpointer source, gpointer task_data, GCancellable *cancellable)
+{
+  QueryData *data = task_data;
   g_autoptr(AsComponentBox) box = NULL;
+  GPtrArray *apps;
 
   if (g_task_return_error_if_cancelled (task))
     return;
-  box = as_pool_search (pool, task_data);
+  if (data->kind == QUERY_SEARCH) {
+    box = as_pool_search (data->pool, data->text);
+  } else {
+    const gchar *cats[] = { data->text, NULL };
+    box = as_pool_get_components_by_categories (data->pool, (gchar **) cats);
+  }
   if (g_task_return_error_if_cancelled (task))
     return;
-  g_task_return_pointer (task, filter_box_sorted (box, FALSE), (GDestroyNotify) g_ptr_array_unref);
+  /* 検索は関連度順のまま、カテゴリは名前順 */
+  apps = filter_box_sorted (box, data->kind == QUERY_CATEGORY);
+  g_task_return_pointer (task, apps, (GDestroyNotify) g_ptr_array_unref);
+}
+
+static void
+query_async (LsCatalog           *self,
+             QueryKind            kind,
+             const gchar         *text,
+             GCancellable        *cancellable,
+             GAsyncReadyCallback  callback,
+             gpointer             user_data,
+             gpointer             source_tag)
+{
+  g_autoptr(GTask) task = g_task_new (self, cancellable, callback, user_data);
+  QueryData *data = g_new0 (QueryData, 1);
+
+  data->kind = kind;
+  data->text = g_strdup (text);
+  data->pool = g_object_ref (self->pool);
+  g_task_set_source_tag (task, source_tag);
+  g_task_set_task_data (task, data, (GDestroyNotify) query_data_free);
+  g_task_run_in_thread (task, query_thread);
 }
 
 void
@@ -177,12 +224,7 @@ ls_catalog_search_async (LsCatalog           *self,
                          GAsyncReadyCallback  callback,
                          gpointer             user_data)
 {
-  g_autoptr(GTask) task = g_task_new (self, cancellable, callback, user_data);
-
-  g_task_set_source_tag (task, ls_catalog_search_async);
-  g_task_set_task_data (task, g_strdup (text), g_free);
-  g_object_set_data_full (G_OBJECT (task), "ls-pool", g_object_ref (self->pool), g_object_unref);
-  g_task_run_in_thread (task, search_thread);
+  query_async (self, QUERY_SEARCH, text, cancellable, callback, user_data, ls_catalog_search_async);
 }
 
 GPtrArray *
@@ -191,14 +233,21 @@ ls_catalog_search_finish (LsCatalog *self, GAsyncResult *result, GError **error)
   return g_task_propagate_pointer (G_TASK (result), error);
 }
 
-GPtrArray *
-ls_catalog_by_category (LsCatalog *self, const gchar *category)
+void
+ls_catalog_by_category_async (LsCatalog           *self,
+                              const gchar         *category,
+                              GCancellable        *cancellable,
+                              GAsyncReadyCallback  callback,
+                              gpointer             user_data)
 {
-  const gchar *cats[] = { category, NULL };
-  g_autoptr(AsComponentBox) box =
-    as_pool_get_components_by_categories (self->pool, (gchar **) cats);
+  query_async (self, QUERY_CATEGORY, category, cancellable, callback, user_data,
+               ls_catalog_by_category_async);
+}
 
-  return filter_box (box);
+GPtrArray *
+ls_catalog_by_category_finish (LsCatalog *self, GAsyncResult *result, GError **error)
+{
+  return g_task_propagate_pointer (G_TASK (result), error);
 }
 
 GPtrArray *
