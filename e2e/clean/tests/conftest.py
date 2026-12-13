@@ -76,7 +76,7 @@ def assert_icons_cached(app):
     """「ゲーム」カテゴリの一覧の先頭のアプリが、DEP-11 のアイコン (cached) で表示されている。"""
     e2e.click(tab(app, "探す"))
     e2e.click(button(app, "ゲーム"))
-    e2e.find(app, role="label", name="ゲーム", showing=True, timeout=10)
+    e2e.find(app, role="label", name_re=r"^ゲーム \(\d+ 件\)$", showing=True, timeout=30)
     rows = e2e.wait_until(lambda: e2e.find_all(app, role="list item", showing=True) or None, 30)
     assert rows, "ゲームの一覧が空\n" + e2e.dump(app)
     rows = rows[:8]

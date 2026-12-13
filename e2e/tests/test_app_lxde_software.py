@@ -221,7 +221,7 @@ def test_tabs(app):
 def test_category_list(app):
     e2e.click(tab(app, "探す"))
     e2e.click(button(app, "ユーティリティ"))
-    e2e.find(app, role="label", name="ユーティリティ", showing=True)
+    e2e.find(app, role="label", name_re=r"^ユーティリティ \(\d+ 件\)$", showing=True, timeout=15)
     lst = e2e.find(app, name="アプリ一覧", showing=True)
     assert e2e.wait_until(lambda: lst.childCount > 0, 10), "カテゴリのアプリ一覧が空"
     e2e.screenshot("ls-category")
@@ -254,7 +254,7 @@ def test_category_more_rows(app):
     e2e.click(tab(app, "探す"))
     go_back_to_categories(app)
     e2e.click(button(app, "ゲーム"))
-    title = e2e.find(app, role="label", name_re=r"ゲーム \(\d+ 件\)", showing=True, timeout=15)
+    title = e2e.find(app, role="label", name_re=r"^ゲーム \(\d+ 件\)", showing=True, timeout=15)
     total = int(title.name.split("(")[1].split()[0])
     assert total > 50, title.name
     rows = e2e.wait_until(lambda: (r := app_list_rows(app)) and len(r) == 51 and r, 10)
